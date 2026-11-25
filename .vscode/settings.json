@@ -10,5 +10,6 @@
       "onAutoForward": "openBrowser",
       "protocol": "http"
     }
-  }
+  },
+  "python.terminal.useEnvFile": true
 }
