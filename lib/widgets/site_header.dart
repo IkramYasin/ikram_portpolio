@@ -12,7 +12,8 @@ const List<String> kNavLabels = [
   'About',
   'Skills',
   'Projects',
-  'Education',
+  'Experience',
+  'Certificates',
   'Contact',
 ];
 
@@ -80,7 +81,7 @@ class SiteHeader extends StatelessWidget {
                           ],
                         ),
                       ),
-                      if (!tablet) _HeaderCta(onTap: () => onNav(5)),
+                      if (!tablet) _HeaderCta(onTap: () => onNav(6)),
                     ],
                   ],
                 ),

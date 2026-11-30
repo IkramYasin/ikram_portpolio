@@ -7,6 +7,7 @@ import 'package:ikram_portpolio/screens/admin/widgets/certificates_form.dart';
 import 'package:ikram_portpolio/screens/admin/widgets/projects_form.dart';
 import 'package:ikram_portpolio/screens/admin/widgets/skills_form.dart';
 import 'package:ikram_portpolio/screens/admin/widgets/training_form.dart';
+import 'package:ikram_portpolio/screens/admin/widgets/contact_info_form.dart';
 import 'package:ikram_portpolio/services/portfolio_store.dart';
 
 class AdminScreen extends StatefulWidget {
@@ -23,7 +24,7 @@ class AdminScreenState extends State<AdminScreen> with SingleTickerProviderState
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 5, vsync: this);
+    _tabController = TabController(length: 6, vsync: this);
     context.read<PortfolioStore>().load();
   }
 
@@ -95,6 +96,7 @@ class AdminScreenState extends State<AdminScreen> with SingleTickerProviderState
                 Tab(text: 'Projects'),
                 Tab(text: 'Training'),
                 Tab(text: 'Certificates'),
+                Tab(text: 'Contact'),
               ],
             ),
           ),
@@ -138,6 +140,14 @@ class AdminScreenState extends State<AdminScreen> with SingleTickerProviderState
                 onChanged: (updatedCertificates) {
                   setState(() {
                     _editableData = _editableData!.copyWith(certificates: updatedCertificates);
+                  });
+                },
+              ),
+              ContactInfoForm(
+                contactInfo: _editableData!.contactInfo,
+                onChanged: (updatedContactInfo) {
+                  setState(() {
+                    _editableData = _editableData!.copyWith(contactInfo: updatedContactInfo);
                   });
                 },
               ),

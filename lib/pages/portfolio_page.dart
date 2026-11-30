@@ -4,9 +4,10 @@ import 'package:provider/provider.dart';
 import '../services/portfolio_store.dart';
 import '../widgets/about_section.dart';
 import '../widgets/chat_widget.dart';
+import '../widgets/certificates_section.dart';
 import '../widgets/common.dart';
 import '../widgets/contact_section.dart';
-import '../widgets/education_section.dart';
+import '../widgets/experience_section.dart';
 import '../widgets/hero_section.dart';
 import '../widgets/projects_section.dart';
 import '../widgets/site_footer.dart';
@@ -15,7 +16,7 @@ import '../widgets/skills_section.dart';
 
 /// Main portfolio shell. Each navigation section is a separate page view.
 /// Section index order:
-/// 0 Home, 1 About, 2 Skills, 3 Projects, 4 Education, 5 Contact.
+/// 0 Home, 1 About, 2 Skills, 3 Projects, 4 Experience, 5 Certificates, 6 Contact.
 class PortfolioPage extends StatefulWidget {
   const PortfolioPage({super.key});
 
@@ -52,8 +53,9 @@ class _PortfolioPageState extends State<PortfolioPage> {
       1 => AboutSection(onNav: _goTo),
       2 => const SkillsSection(),
       3 => ProjectsSection(onNav: _goTo),
-      4 => const EducationSection(),
-      5 => const ContactSection(),
+      4 => const ExperienceSection(),
+      5 => const CertificatesSection(),
+      6 => const ContactSection(),
       _ => HeroSection(onNav: _goTo),
     };
   }

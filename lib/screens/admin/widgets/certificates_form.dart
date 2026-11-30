@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ikram_portpolio/models/portfolio_data.dart';
+import 'package:ikram_portpolio/screens/admin/widgets/certificate_dialog.dart';
 
 class CertificatesForm extends StatefulWidget {
   final List<Certificate> certificates;
@@ -12,94 +13,67 @@ class CertificatesForm extends StatefulWidget {
 }
 
 class _CertificatesFormState extends State<CertificatesForm> {
-  late List<Certificate> _certificates;
-
-  @override
-  void initState() {
-    super.initState();
-    _certificates = widget.certificates.map((c) => Certificate(name: c.name, institution: c.institution, year: c.year, url: c.url)).toList();
+  void _addCertificate() async {
+    final newCertificate = await showDialog<Certificate>(
+      context: context,
+      builder: (context) => const CertificateDialog(),
+    );
+    if (newCertificate != null) {
+      final updatedCertificates = [...widget.certificates, newCertificate];
+      widget.onChanged(updatedCertificates);
+    }
   }
 
-  void _addCertificate() {
-    setState(() {
-      _certificates.add(Certificate(name: '', institution: '', url: ''));
-    });
-    widget.onChanged(_certificates);
+  void _editCertificate(int index) async {
+    final updatedCertificate = await showDialog<Certificate>(
+      context: context,
+      builder: (context) => CertificateDialog(certificate: widget.certificates[index]),
+    );
+    if (updatedCertificate != null) {
+      final updatedCertificates = [...widget.certificates];
+      updatedCertificates[index] = updatedCertificate;
+      widget.onChanged(updatedCertificates);
+    }
   }
 
   void _removeCertificate(int index) {
-    setState(() {
-      _certificates.removeAt(index);
-    });
-    widget.onChanged(_certificates);
+    final updatedCertificates = [...widget.certificates];
+    updatedCertificates.removeAt(index);
+    widget.onChanged(updatedCertificates);
   }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Expanded(
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: _certificates.length,
-            itemBuilder: (context, index) {
-              final certificate = _certificates[index];
-              return Row(
+        ListView.builder(
+          shrinkWrap: true,
+          itemCount: widget.certificates.length,
+          itemBuilder: (context, index) {
+            final certificate = widget.certificates[index];
+            return ListTile(
+              title: Text(certificate.name),
+              subtitle: Text(certificate.institution),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: certificate.name,
-                      decoration: const InputDecoration(labelText: 'Certificate Name'),
-                      onChanged: (value) {
-                        certificate.name = value;
-                        widget.onChanged(_certificates);
-                      },
-                    ),
-                  ),
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: certificate.institution,
-                      decoration: const InputDecoration(labelText: 'Institution'),
-                      onChanged: (value) {
-                        certificate.institution = value;
-                        widget.onChanged(_certificates);
-                      },
-                    ),
-                  ),
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: certificate.year,
-                      decoration: const InputDecoration(labelText: 'Year'),
-                      onChanged: (value) {
-                        certificate.year = value;
-                        widget.onChanged(_certificates);
-                      },
-                    ),
-                  ),
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: certificate.url,
-                      decoration: const InputDecoration(labelText: 'URL'),
-                      onChanged: (value) {
-                        certificate.url = value;
-                        widget.onChanged(_certificates);
-                      },
-                    ),
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    onPressed: () => _editCertificate(index),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.remove_circle_outline),
+                    icon: const Icon(Icons.delete),
                     onPressed: () => _removeCertificate(index),
                   ),
                 ],
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
         const SizedBox(height: 16),
-        ElevatedButton.icon(
+        ElevatedButton(
           onPressed: _addCertificate,
-          icon: const Icon(Icons.add),
-          label: const Text('Add Certificate'),
+          child: const Text('Add Certificate'),
         ),
       ],
     );

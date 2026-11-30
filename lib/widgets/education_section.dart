@@ -1,3 +1,6 @@
+import 'package:ikram_portpolio/widgets/add_certificate_dialog.dart';
+import 'package:ikram_portpolio/models/portfolio_data.dart';
+import 'package:ikram_portpolio/widgets/add_training_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -20,19 +23,13 @@ class EducationSection extends StatelessWidget {
             accent: 'certifications.',
           ),
           const SizedBox(height: 35),
-          Container(
-            margin: const EdgeInsets.only(left: 8),
-            constraints: const BoxConstraints(maxWidth: 760),
-            padding: const EdgeInsets.only(left: 30),
-            decoration: BoxDecoration(
-              border: Border(left: BorderSide(color: AppColors.cyan.o(.25))),
-            ),
-            child: Column(
-              children: [
-                _TrainingList(expanded: true),
-                _CertificateList(expanded: true),
-              ],
-            ),
+          ResponsiveGrid(
+            columns: R.gridColumns(context),
+            gap: 16,
+            children: [
+              _TrainingList(expanded: true),
+              _CertificateList(expanded: true),
+            ],
           ),
         ],
       ),
@@ -53,21 +50,69 @@ class _TrainingList extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Certifications', style: AppText.display(size: 18, weight: FontWeight.w700)),
+                AppButton(
+                  label: 'Add',
+                  onTap: () async {
+                    if (!context.mounted) return;
+                    final newCertificate = await showDialog<Certificate>(
+                      context: context,
+                      builder: (context) => const AddCertificateDialog(),
+                    );
+                    if (newCertificate != null) {
+                      if (!context.mounted) return;
+                      final store = context.read<PortfolioStore>();
+                      store.addCertificate(newCertificate);
+                    }
+                  },
+                  primary: false,
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Training', style: AppText.display(size: 18, weight: FontWeight.w700)),
+                AppButton(
+                  label: 'Add',
+                  onTap: () async {
+                    if (!context.mounted) return;
+                    final newTraining = await showDialog<Training>(
+                      context: context,
+                      builder: (context) => const AddTrainingDialog(),
+                    );
+                    if (newTraining != null) {
+                      if (!context.mounted) return;
+                      final store = context.read<PortfolioStore>();
+                      store.addTraining(newTraining);
+                    }
+                  },
+                  primary: false,
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
             for (final record in records)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${record.institution} · ${record.name}',
-                      style: AppText.body(
-                        size: 12,
-                        weight: FontWeight.w600,
-                        color: const Color(0xFFC4D6E5),
+              HoverCard(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${record.institution} · ${record.name}',
+                        style: AppText.body(
+                          size: 12,
+                          weight: FontWeight.w600,
+                          color: const Color(0xFFC4D6E5),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
           ],
@@ -91,33 +136,28 @@ class _CertificateList extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final record in records)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${record.name} · ${record.institution}',
-                      style: AppText.body(
-                        size: 12,
-                        weight: FontWeight.w600,
-                        color: const Color(0xFFC4D6E5),
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Wrap(
-                      spacing: 14,
-                      runSpacing: 4,
-                      children: [
-                        HoverLink(
-                          label: 'Verify',
-                          size: 10,
-                          color: AppColors.cyan,
-                          onTap: () => openUrl(record.url),
+              HoverCard(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${record.name} · ${record.institution}',
+                        style: AppText.body(
+                          size: 12,
+                          weight: FontWeight.w600,
+                          color: const Color(0xFFC4D6E5),
                         ),
-                      ],
-                    ),
-                  ],
+                      ),
+                      const SizedBox(height: 5),
+                      AppButton(
+                        label: 'Verify',
+                        onTap: () => openUrl(record.url),
+                        primary: false,
+                      ),
+                    ],
+                  ),
                 ),
               ),
           ],
