@@ -4,17 +4,22 @@ import 'package:google_fonts/google_fonts.dart';
 class AppColors {
   AppColors._();
 
-  static const bg = Color(0xFF07111F);
-  static const line = Color(0x2197BEDC);
-  static const text = Color(0xFFEDF6FF);
-  static const muted = Color(0xFF9AAFC3);
+  static const bg = Color(0xFF0A0E1A);
+  static const surface = Color(0xFF0F172A);
+  static const line = Color(0x331E293B);
+  static const text = Color(0xFFF5F7FA);
+  static const muted = Color(0xFF94A3B8);
   static const cyan = Color(0xFF00D9F5);
   static const purple = Color(0xFF8B7BFF);
-  static const green = Color(0xFF53E6B1);
-  static const gradientEnd = Color(0xFF8E9DFF);
-  static const panelA = Color(0xF00F2236);
-  static const panelB = Color(0xF0091827);
-  static const tagText = Color(0xFFA9BFD2);
+  static const green = Color(0xFF22C55E);
+  static const gradientEnd = Color(0xFF6366F1);
+  static const panelA = Color(0xFF1E293B);
+  static const panelB = Color(0xFF0F172A);
+  static const tagText = Color(0xFFCBD5E1);
+  static const accentBlue = Color(0xFF3B82F6);
+  static const accentPurple = Color(0xFF8B7BFF);
+  static const cardGradientStart = Color(0xFF1E293B);
+  static const cardGradientEnd = Color(0xFF0F172A);
 }
 
 extension ColorOpacity on Color {
@@ -32,7 +37,7 @@ class AppText {
     double? height,
     double? letterSpacing,
   }) {
-    return GoogleFonts.spaceGrotesk(
+    return GoogleFonts.sora(
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -49,7 +54,7 @@ class AppText {
     double? letterSpacing,
     FontStyle? fontStyle,
   }) {
-    return GoogleFonts.dmSans(
+    return GoogleFonts.inter(
       fontSize: size,
       fontWeight: weight,
       color: color,
@@ -75,7 +80,7 @@ ThemeData buildTheme() {
     scaffoldBackgroundColor: AppColors.bg,
     colorScheme: const ColorScheme.dark(
       primary: AppColors.cyan,
-      surface: AppColors.bg,
+      surface: AppColors.surface,
     ),
   );
 }

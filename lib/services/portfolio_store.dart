@@ -48,6 +48,30 @@ class PortfolioStore with ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> addProject(Project project) async {
+    final updatedProjects = List<Project>.from(_portfolioData.projects)..add(project);
+    final updatedData = _portfolioData.copyWith(projects: updatedProjects);
+    await save(updatedData);
+  }
+
+  Future<void> addSkill(Skill skill) async {
+    final updatedSkills = List<Skill>.from(_portfolioData.skills)..add(skill);
+    final updatedData = _portfolioData.copyWith(skills: updatedSkills);
+    await save(updatedData);
+  }
+
+  Future<void> addTraining(Training training) async {
+    final updatedTraining = List<Training>.from(_portfolioData.training)..add(training);
+    final updatedData = _portfolioData.copyWith(training: updatedTraining);
+    await save(updatedData);
+  }
+
+  Future<void> addCertificate(Certificate certificate) async {
+    final updatedCertificates = List<Certificate>.from(_portfolioData.certificates)..add(certificate);
+    final updatedData = _portfolioData.copyWith(certificates: updatedCertificates);
+    await save(updatedData);
+  }
+
   PortfolioData _createDefaultData() {
     return PortfolioData(
       about: About(
@@ -79,16 +103,19 @@ class PortfolioStore with ChangeNotifier {
           name: 'Makran Cars',
           description: 'A car marketplace concept where users can explore vehicle listings and publish cars for sale. Technologies: HTML, CSS, Javascript, Supabase.',
           url: 'https://github.com/ikram-yasin/makran-cars',
+          tags: ['Web'],
         ),
         Project(
           name: 'Sehat Balochistan',
           description: 'A healthcare app concept to help people explore hospitals, doctors, services and appointment options. Technologies: Figma, UI/UX, Mobile Design.',
           url: '',
+          tags: ['Mobile'],
         ),
         Project(
           name: 'ThreatLens',
           description: 'A security analysis project concept for checking URLs, domains and IP addresses using threat intelligence sources. Technologies: Python, Streamlit, VirusTotal, WHOIS.',
           url: '',
+          tags: ['AI & Security'],
         ),
       ],
       training: [
@@ -145,6 +172,14 @@ class PortfolioStore with ChangeNotifier {
           url: 'https://www.coursera.org/account/accomplishments/records/HH1CZPQXEBET',
         ),
       ],
+      contactInfo: ContactInfo(
+        email: 'ikram.hassib@gmail.com',
+        githubUrl: 'https://github.com/ikram-hassib',
+        linkedinUrl: 'https://www.linkedin.com/in/ikram-hassib/',
+        cvUrl: 'https://example.com/cv.pdf',
+        phone: '',
+        location: 'Turbat, Balochistan, Pakistan',
+      ),
     );
   }
 }

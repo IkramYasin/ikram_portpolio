@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ikram_portpolio/models/portfolio_data.dart';
+import 'package:ikram_portpolio/screens/admin/widgets/skill_dialog.dart';
 
 class SkillsForm extends StatefulWidget {
   final List<Skill> skills;
@@ -12,74 +13,68 @@ class SkillsForm extends StatefulWidget {
 }
 
 class _SkillsFormState extends State<SkillsForm> {
-  late List<Skill> _skills;
-
-  @override
-  void initState() {
-    super.initState();
-    _skills = widget.skills.map((s) => Skill(name: s.name, level: s.level)).toList();
+  void _addSkill() async {
+    final newSkill = await showDialog<Skill>(
+      context: context,
+      builder: (context) => const SkillDialog(),
+    );
+    if (newSkill != null) {
+      final updatedSkills = [...widget.skills, newSkill];
+      widget.onChanged(updatedSkills);
+    }
   }
 
-  void _addSkill() {
-    setState(() {
-      _skills.add(Skill(name: '', level: 0.0));
-    });
-    widget.onChanged(_skills);
+  void _editSkill(int index) async {
+    final updatedSkill = await showDialog<Skill>(
+      context: context,
+      builder: (context) => SkillDialog(skill: widget.skills[index]),
+    );
+    if (updatedSkill != null) {
+      final updatedSkills = [...widget.skills];
+      updatedSkills[index] = updatedSkill;
+      widget.onChanged(updatedSkills);
+    }
   }
 
   void _removeSkill(int index) {
-    setState(() {
-      _skills.removeAt(index);
-    });
-    widget.onChanged(_skills);
+    final updatedSkills = [...widget.skills];
+    updatedSkills.removeAt(index);
+    widget.onChanged(updatedSkills);
   }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Expanded(
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: _skills.length,
-            itemBuilder: (context, index) {
-              final skill = _skills[index];
-              return Row(
+      Expanded(
+        child: ListView.builder(
+          itemCount: widget.skills.length,
+          itemBuilder: (context, index) {
+            final skill = widget.skills[index];
+            return ListTile(
+              title: Text(skill.name),
+              subtitle: LinearProgressIndicator(value: skill.level),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: skill.name,
-                      decoration: const InputDecoration(labelText: 'Skill Name'),
-                      onChanged: (value) {
-                        skill.name = value;
-                        widget.onChanged(_skills);
-                      },
-                    ),
-                  ),
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: skill.level.toString(),
-                      decoration: const InputDecoration(labelText: 'Skill Level (0.0 - 1.0)'),
-                      onChanged: (value) {
-                        skill.level = double.tryParse(value) ?? 0.0;
-                        widget.onChanged(_skills);
-                      },
-                    ),
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    onPressed: () => _editSkill(index),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.remove_circle_outline),
+                    icon: const Icon(Icons.delete),
                     onPressed: () => _removeSkill(index),
                   ),
                 ],
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
+      ),
         const SizedBox(height: 16),
-        ElevatedButton.icon(
+        ElevatedButton(
           onPressed: _addSkill,
-          icon: const Icon(Icons.add),
-          label: const Text('Add Skill'),
+          child: const Text('Add Skill'),
         ),
       ],
     );

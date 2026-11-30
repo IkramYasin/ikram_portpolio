@@ -4,6 +4,7 @@ class PortfolioData {
   final List<Project> projects;
   final List<Training> training;
   final List<Certificate> certificates;
+  final ContactInfo contactInfo;
 
   PortfolioData({
     required this.about,
@@ -11,6 +12,7 @@ class PortfolioData {
     required this.projects,
     required this.training,
     required this.certificates,
+    required this.contactInfo,
   });
 
   factory PortfolioData.empty() {
@@ -20,12 +22,18 @@ class PortfolioData {
       projects: [],
       training: [],
       certificates: [],
+      contactInfo: ContactInfo(
+        email: '',
+        githubUrl: '',
+        linkedinUrl: '',
+        cvUrl: '',
+      ),
     );
   }
 
   factory PortfolioData.fromJson(Map<String, dynamic> json) {
     return PortfolioData(
-      about: About.fromJson(json['about']),
+      about: About.fromJson(json['about'] ?? {}),
       skills: (json['skills'] as List).map((i) => Skill.fromJson(i)).toList(),
       projects:
           (json['projects'] as List).map((i) => Project.fromJson(i)).toList(),
@@ -34,6 +42,7 @@ class PortfolioData {
       certificates: (json['certificates'] as List)
           .map((i) => Certificate.fromJson(i))
           .toList(),
+      contactInfo: ContactInfo.fromJson(json['contactInfo'] ?? {}),
     );
   }
 
@@ -43,13 +52,16 @@ class PortfolioData {
     List<Project>? projects,
     List<Training>? training,
     List<Certificate>? certificates,
+    ContactInfo? contactInfo,
   }) {
     return PortfolioData(
       about: about ?? this.about.copyWith(),
       skills: skills ?? this.skills.map((s) => s.copyWith()).toList(),
       projects: projects ?? this.projects.map((p) => p.copyWith()).toList(),
       training: training ?? this.training.map((t) => t.copyWith()).toList(),
-      certificates: certificates ?? this.certificates.map((c) => c.copyWith()).toList(),
+      certificates:
+          certificates ?? this.certificates.map((c) => c.copyWith()).toList(),
+      contactInfo: contactInfo ?? this.contactInfo.copyWith(),
     );
   }
 
@@ -60,14 +72,15 @@ class PortfolioData {
       'projects': projects.map((i) => i.toJson()).toList(),
       'training': training.map((i) => i.toJson()).toList(),
       'certificates': certificates.map((i) => i.toJson()).toList(),
+      'contactInfo': contactInfo.toJson(),
     };
   }
 }
 
 class About {
-  final String name;
-  final String profession;
-  final String summary;
+  String name;
+  String profession;
+  String summary;
 
   About({required this.name, required this.profession, required this.summary});
 
@@ -85,9 +98,9 @@ class About {
 
   factory About.fromJson(Map<String, dynamic> json) {
     return About(
-      name: json['name'],
-      profession: json['profession'],
-      summary: json['summary'],
+      name: json['name'] ?? '',
+      profession: json['profession'] ?? '',
+      summary: json['summary'] ?? '',
     );
   }
 
@@ -135,18 +148,25 @@ class Project {
   String name;
   String description;
   String url;
+  List<String> tags;
 
-  Project({required this.name, required this.description, required this.url});
+  Project(
+      {required this.name,
+      required this.description,
+      required this.url,
+      required this.tags});
 
   Project copyWith({
     String? name,
     String? description,
     String? url,
+    List<String>? tags,
   }) {
     return Project(
       name: name ?? this.name,
       description: description ?? this.description,
       url: url ?? this.url,
+      tags: tags ?? this.tags,
     );
   }
 
@@ -155,6 +175,7 @@ class Project {
       name: json['name'],
       description: json['description'],
       url: json['url'],
+      tags: List<String>.from(json['tags'] ?? []),
     );
   }
 
@@ -163,6 +184,7 @@ class Project {
       'name': name,
       'description': description,
       'url': url,
+      'tags': tags,
     };
   }
 }
@@ -244,6 +266,64 @@ class Certificate {
       'institution': institution,
       'year': year,
       'url': url,
+    };
+  }
+}
+
+class ContactInfo {
+  String email;
+  String githubUrl;
+  String linkedinUrl;
+  String? phone;
+  String? location;
+  String? cvUrl;
+
+  ContactInfo({
+    required this.email,
+    required this.githubUrl,
+    required this.linkedinUrl,
+    this.phone,
+    this.location,
+    this.cvUrl,
+  });
+
+  ContactInfo copyWith({
+    String? email,
+    String? githubUrl,
+    String? linkedinUrl,
+    String? phone,
+    String? location,
+    String? cvUrl,
+  }) {
+    return ContactInfo(
+      email: email ?? this.email,
+      githubUrl: githubUrl ?? this.githubUrl,
+      linkedinUrl: linkedinUrl ?? this.linkedinUrl,
+      phone: phone ?? this.phone,
+      location: location ?? this.location,
+      cvUrl: cvUrl ?? this.cvUrl,
+    );
+  }
+
+  factory ContactInfo.fromJson(Map<String, dynamic> json) {
+    return ContactInfo(
+      email: json['email'] ?? '',
+      githubUrl: json['githubUrl'] ?? '',
+      linkedinUrl: json['linkedinUrl'] ?? '',
+      phone: json['phone'],
+      location: json['location'],
+      cvUrl: json['cvUrl'],
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'email': email,
+      'githubUrl': githubUrl,
+      'linkedinUrl': linkedinUrl,
+      'phone': phone,
+      'location': location,
+      'cvUrl': cvUrl,
     };
   }
 }

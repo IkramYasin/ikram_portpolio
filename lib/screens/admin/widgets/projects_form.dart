@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ikram_portpolio/models/portfolio_data.dart';
+import 'package:ikram_portpolio/screens/admin/widgets/project_dialog.dart';
 
 class ProjectsForm extends StatefulWidget {
   final List<Project> projects;
@@ -16,79 +17,63 @@ class ProjectsForm extends StatefulWidget {
 }
 
 class _ProjectsFormState extends State<ProjectsForm> {
-  late List<Project> _projects;
-
-  @override
-  void initState() {
-    super.initState();
-    _projects = widget.projects.map((p) => Project(name: p.name, description: p.description, url: p.url)).toList();
+  void _addProject() async {
+    final newProject = await showDialog<Project>(
+      context: context,
+      builder: (context) => const ProjectDialog(),
+    );
+    if (newProject != null) {
+      final updatedProjects = [...widget.projects, newProject];
+      widget.onProjectsChanged(updatedProjects);
+    }
   }
 
-  void _addProject() {
-    setState(() {
-      _projects.add(Project(name: '', description: '', url: ''));
-    });
-    widget.onProjectsChanged(_projects);
+  void _editProject(int index) async {
+    final updatedProject = await showDialog<Project>(
+      context: context,
+      builder: (context) => ProjectDialog(project: widget.projects[index]),
+    );
+    if (updatedProject != null) {
+      final updatedProjects = [...widget.projects];
+      updatedProjects[index] = updatedProject;
+      widget.onProjectsChanged(updatedProjects);
+    }
   }
 
   void _removeProject(int index) {
-    setState(() {
-      _projects.removeAt(index);
-    });
-    widget.onProjectsChanged(_projects);
+    final updatedProjects = [...widget.projects];
+    updatedProjects.removeAt(index);
+    widget.onProjectsChanged(updatedProjects);
   }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Expanded(
-          child: ListView.builder(
-            itemCount: _projects.length,
-            itemBuilder: (context, index) {
-              final project = _projects[index];
-              return Card(
-                margin: const EdgeInsets.all(8.0),
-                child: Padding(
-                  padding: const EdgeInsets.all(8.0),
-                  child: Column(
-                    children: [
-                      TextFormField(
-                        initialValue: project.name,
-                        decoration: const InputDecoration(labelText: 'Project Name'),
-                        onChanged: (value) {
-                          project.name = value;
-                          widget.onProjectsChanged(_projects);
-                        },
-                      ),
-                      TextFormField(
-                        initialValue: project.description,
-                        decoration: const InputDecoration(labelText: 'Project Description'),
-                        maxLines: 3,
-                        onChanged: (value) {
-                          project.description = value;
-                          widget.onProjectsChanged(_projects);
-                        },
-                      ),
-                      TextFormField(
-                        initialValue: project.url,
-                        decoration: const InputDecoration(labelText: 'Project URL'),
-                        onChanged: (value) {
-                          project.url = value;
-                          widget.onProjectsChanged(_projects);
-                        },
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.delete),
-                        onPressed: () => _removeProject(index),
-                      ),
-                    ],
+        ListView.builder(
+          shrinkWrap: true,
+          itemCount: widget.projects.length,
+          itemBuilder: (context, index) {
+            final project = widget.projects[index];
+            return ListTile(
+              title: Text(project.name),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    onPressed: () => _editProject(index),
                   ),
-                ),
-              );
-            },
-          ),
+                  IconButton(
+                    icon: const Icon(Icons.delete),
+                    onPressed: () => _removeProject(index),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
+        const SizedBox(height: 16),
         ElevatedButton(
           onPressed: _addProject,
           child: const Text('Add Project'),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:ikram_portpolio/models/portfolio_data.dart';
+import 'package:ikram_portpolio/screens/admin/widgets/training_dialog.dart';
 
 class TrainingForm extends StatefulWidget {
   final List<Training> training;
@@ -12,84 +13,67 @@ class TrainingForm extends StatefulWidget {
 }
 
 class _TrainingFormState extends State<TrainingForm> {
-  late List<Training> _training;
-
-  @override
-  void initState() {
-    super.initState();
-    _training = widget.training.map((t) => Training(name: t.name, institution: t.institution, year: t.year)).toList();
+  void _addTraining() async {
+    final newTraining = await showDialog<Training>(
+      context: context,
+      builder: (context) => const TrainingDialog(),
+    );
+    if (newTraining != null) {
+      final updatedTraining = [...widget.training, newTraining];
+      widget.onChanged(updatedTraining);
+    }
   }
 
-  void _addTraining() {
-    setState(() {
-      _training.add(Training(name: '', institution: ''));
-    });
-    widget.onChanged(_training);
+  void _editTraining(int index) async {
+    final updatedTraining = await showDialog<Training>(
+      context: context,
+      builder: (context) => TrainingDialog(training: widget.training[index]),
+    );
+    if (updatedTraining != null) {
+      final updatedTrainings = [...widget.training];
+      updatedTrainings[index] = updatedTraining;
+      widget.onChanged(updatedTrainings);
+    }
   }
 
   void _removeTraining(int index) {
-    setState(() {
-      _training.removeAt(index);
-    });
-    widget.onChanged(_training);
+    final updatedTrainings = [...widget.training];
+    updatedTrainings.removeAt(index);
+    widget.onChanged(updatedTrainings);
   }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Expanded(
-          child: ListView.builder(
-            shrinkWrap: true,
-            itemCount: _training.length,
-            itemBuilder: (context, index) {
-              final trainingItem = _training[index];
-              return Row(
+        ListView.builder(
+          shrinkWrap: true,
+          itemCount: widget.training.length,
+          itemBuilder: (context, index) {
+            final trainingItem = widget.training[index];
+            return ListTile(
+              title: Text(trainingItem.name),
+              subtitle: Text(trainingItem.institution),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: trainingItem.name,
-                      decoration: const InputDecoration(labelText: 'Training Name'),
-                      onChanged: (value) {
-                        trainingItem.name = value;
-                        widget.onChanged(_training);
-                      },
-                    ),
-                  ),
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: trainingItem.institution,
-                      decoration: const InputDecoration(labelText: 'Institution'),
-                      onChanged: (value) {
-                        trainingItem.institution = value;
-                        widget.onChanged(_training);
-                      },
-                    ),
-                  ),
-                  Expanded(
-                    child: TextFormField(
-                      initialValue: trainingItem.year,
-                      decoration: const InputDecoration(labelText: 'Year'),
-                      onChanged: (value) {
-                        trainingItem.year = value;
-                        widget.onChanged(_training);
-                      },
-                    ),
+                  IconButton(
+                    icon: const Icon(Icons.edit),
+                    onPressed: () => _editTraining(index),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.remove_circle_outline),
+                    icon: const Icon(Icons.delete),
                     onPressed: () => _removeTraining(index),
                   ),
                 ],
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
         const SizedBox(height: 16),
-        ElevatedButton.icon(
+        ElevatedButton(
           onPressed: _addTraining,
-          icon: const Icon(Icons.add),
-          label: const Text('Add Training'),
+          child: const Text('Add Training'),
         ),
       ],
     );
