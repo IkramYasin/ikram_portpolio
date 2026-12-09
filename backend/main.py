@@ -37,6 +37,8 @@ def create_app(
     allowed_origins.extend([
         "https://ikram-portpolio.web.app",
         "https://ikram-portpolio.firebaseapp.com",
+        "https://ikramyasin.dev",
+        "https://www.ikramyasin.dev",
     ])
 
     application.add_middleware(
