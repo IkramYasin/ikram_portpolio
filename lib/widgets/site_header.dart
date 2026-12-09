@@ -1,7 +1,7 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 import 'common.dart';
@@ -38,7 +38,7 @@ class SiteHeader extends StatelessWidget {
 
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
         child: Container(
           height: R.headerHeight(context),
           decoration: BoxDecoration(
@@ -60,7 +60,7 @@ class SiteHeader extends StatelessWidget {
                         onPressed: onToggleMenu,
                         icon: Icon(
                           menuOpen ? Icons.close : Icons.menu,
-                          color: const Color(0xFFDFF6FF),
+                          color: AppColors.text,
                         ),
                       )
                     else ...[
@@ -70,7 +70,7 @@ class SiteHeader extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             for (var i = 0; i < kNavLabels.length; i++) ...[
-                              if (i > 0) SizedBox(width: tablet ? 10 : 29),
+                              if (i > 0) SizedBox(width: tablet ? 12 : 26),
                               NavLink(
                                 label: kNavLabels[i],
                                 active: current == i,
@@ -126,8 +126,12 @@ class _NavLinkState extends State<NavLink> {
         behavior: HitTestBehavior.opaque,
         onTap: widget.onTap,
         child: AnimatedDefaultTextStyle(
-          duration: const Duration(milliseconds: 200),
-          style: AppText.body(size: widget.size, color: color),
+          duration: const Duration(milliseconds: 180),
+          style: AppText.body(
+            size: widget.size,
+            color: color,
+            weight: widget.active ? FontWeight.w600 : FontWeight.w400,
+          ),
           child: Text(widget.label),
         ),
       ),
@@ -147,8 +151,9 @@ class _HeaderCta extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
+            color: AppColors.surface,
             border: Border.all(color: AppColors.line),
             borderRadius: BorderRadius.circular(8),
           ),
@@ -178,7 +183,7 @@ class MobileMenu extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
       decoration: const BoxDecoration(
-        color: Color(0xFF0B1B2C),
+        color: AppColors.surface,
         border: Border.symmetric(horizontal: BorderSide(color: AppColors.line)),
       ),
       child: ValueListenableBuilder<int>(
@@ -189,7 +194,7 @@ class MobileMenu extends StatelessWidget {
             for (var i = 0; i < kNavLabels.length; i++)
               Padding(
                 padding: EdgeInsets.only(
-                  bottom: i == kNavLabels.length - 1 ? 0 : 17,
+                  bottom: i == kNavLabels.length - 1 ? 0 : 16,
                 ),
                 child: NavLink(
                   label: kNavLabels[i],

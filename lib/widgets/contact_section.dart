@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../theme/app_theme.dart';
-import '../services/portfolio_store.dart';
 import '../models/portfolio_data.dart';
+import '../services/contact_service.dart';
+import '../services/portfolio_store.dart';
+import '../theme/app_theme.dart';
 import 'common.dart';
 
 class ContactSection extends StatelessWidget {
@@ -21,11 +22,11 @@ class ContactSection extends StatelessWidget {
           title: "Have an idea? Let's",
           accent: 'build it.',
           subtitle:
-              "I'm interested in learning opportunities, collaboration and meaningful projects. Feel free to reach out.",
+              "I'm interested in learning opportunities, collaboration, and meaningful projects. Send a message directly to my portfolio inbox.",
         );
 
         return SectionBlock(
-          bottom: 100,
+          bottom: 96,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -35,14 +36,17 @@ class ContactSection extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(flex: 55, child: _ContactForm()),
-                    const SizedBox(width: 30),
-                    Expanded(flex: 45, child: _ContactInfo(contactInfo: contactInfo)),
+                    const Expanded(flex: 55, child: _ContactForm()),
+                    const SizedBox(width: 28),
+                    Expanded(
+                      flex: 45,
+                      child: _ContactInfo(contactInfo: contactInfo),
+                    ),
                   ],
                 )
               else ...[
-                _ContactForm(),
-                const SizedBox(height: 30),
+                const _ContactForm(),
+                const SizedBox(height: 28),
                 _ContactInfo(contactInfo: contactInfo),
               ],
             ],
@@ -54,37 +58,40 @@ class ContactSection extends StatelessWidget {
 }
 
 class _ContactForm extends StatelessWidget {
+  const _ContactForm();
+
   @override
   Widget build(BuildContext context) {
     final mobile = R.isMobile(context);
-    return Container(
-      padding: EdgeInsets.all(mobile ? 24 : 32),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.cardGradientStart, AppColors.cardGradientEnd],
-        ),
-        border: Border.all(color: AppColors.line),
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: _ContactFormBody(),
+    return Panel(
+      padding: EdgeInsets.all(mobile ? 22 : 28),
+      child: const _ContactFormBody(),
     );
   }
 }
 
 class _ContactFormBody extends StatefulWidget {
+  const _ContactFormBody();
+
   @override
   State<_ContactFormBody> createState() => _ContactFormBodyState();
 }
 
 class _ContactFormBodyState extends State<_ContactFormBody> {
+  static final _emailRegex = RegExp(
+    r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
+  );
+
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _subjectController = TextEditingController();
   final _messageController = TextEditingController();
+  final _contactService = const ContactService();
+
   bool _isSubmitting = false;
+  bool _sentSuccess = false;
+  String? _submitError;
 
   @override
   void dispose() {
@@ -97,20 +104,43 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _isSubmitting = true);
-    await Future.delayed(const Duration(seconds: 2));
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Message sent successfully!'),
-        backgroundColor: AppColors.green,
-      ),
-    );
-    _nameController.clear();
-    _emailController.clear();
-    _subjectController.clear();
-    _messageController.clear();
+
+    setState(() {
+      _isSubmitting = true;
+      _submitError = null;
+      _sentSuccess = false;
+    });
+
+    try {
+      await _contactService.submitMessage(
+        name: _nameController.text,
+        email: _emailController.text,
+        subject: _subjectController.text,
+        message: _messageController.text,
+      );
+      if (!mounted) return;
+      _nameController.clear();
+      _emailController.clear();
+      _subjectController.clear();
+      _messageController.clear();
+      setState(() {
+        _sentSuccess = true;
+      });
+    } on ContactException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _submitError = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _submitError = 'Unable to send your message right now. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   @override
@@ -120,15 +150,53 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (_submitError != null) ...[
+            ErrorBanner(
+              message: _submitError!,
+              onDismiss: () => setState(() => _submitError = null),
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (_sentSuccess) ...[
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.green.o(.1),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: AppColors.green.o(.35)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.check_circle_outline,
+                    size: 18,
+                    color: AppColors.green,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Message delivered! Ikram will review it in his inbox.',
+                      style: AppText.body(
+                        size: 13,
+                        color: const Color(0xFFBBF7D0),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           TextFormField(
             controller: _nameController,
+            textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
               labelText: 'Full Name',
               hintText: 'Your full name',
             ),
             validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter your name';
+              if (value == null || value.trim().length < 2) {
+                return 'Please enter at least 2 characters';
               }
               return null;
             },
@@ -136,13 +204,16 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
               labelText: 'Email Address',
               hintText: 'you@domain.com',
             ),
             validator: (value) {
-              if (value == null || value.isEmpty || !value.contains('@')) {
-                return 'Please enter a valid email';
+              final v = value?.trim() ?? '';
+              if (!_emailRegex.hasMatch(v)) {
+                return 'Please enter a valid email address';
               }
               return null;
             },
@@ -150,8 +221,9 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
           const SizedBox(height: 16),
           TextFormField(
             controller: _subjectController,
+            textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
-              labelText: 'Subject',
+              labelText: 'Subject (optional)',
               hintText: 'Project inquiry, internship, or collaboration',
             ),
           ),
@@ -164,35 +236,28 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
             ),
             maxLines: 5,
             validator: (value) {
-              if (value == null || value.isEmpty) {
-                return 'Please enter a message';
+              if (value == null || value.trim().length < 5) {
+                return 'Please enter at least 5 characters';
               }
               return null;
             },
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
           SizedBox(
             width: double.infinity,
-            height: 48,
+            height: 46,
             child: ElevatedButton(
               onPressed: _isSubmitting ? null : _submit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.cyan,
-                foregroundColor: const Color(0xFF04111C),
-                disabledBackgroundColor: AppColors.cyan.o(.5),
-              ),
               child: _isSubmitting
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
+                      child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.send, size: 18),
+                        Icon(Icons.send, size: 17),
                         SizedBox(width: 8),
                         Text('Send Message'),
                       ],
@@ -212,43 +277,66 @@ class _ContactInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final links = <Widget>[
+      if (contactInfo.email.trim().isNotEmpty)
+        _ContactLink(
+          icon: Icons.email_outlined,
+          label: 'EMAIL',
+          value: contactInfo.email,
+          onTap: () => openUrl('mailto:${contactInfo.email.trim()}'),
+        ),
+      if (contactInfo.linkedinUrl.trim().isNotEmpty)
+        _ContactLink(
+          icon: Icons.link,
+          label: 'LINKEDIN',
+          value: contactInfo.linkedinUrl
+              .replaceFirst('https://', '')
+              .replaceFirst('http://', ''),
+          onTap: () => openUrl(contactInfo.linkedinUrl),
+        ),
+      if (contactInfo.githubUrl.trim().isNotEmpty)
+        _ContactLink(
+          icon: Icons.code,
+          label: 'GITHUB',
+          value: contactInfo.githubUrl
+              .replaceFirst('https://', '')
+              .replaceFirst('http://', ''),
+          onTap: () => openUrl(contactInfo.githubUrl),
+        ),
+      if ((contactInfo.phone ?? '').trim().isNotEmpty)
+        _ContactLink(
+          icon: Icons.phone_outlined,
+          label: 'PHONE',
+          value: contactInfo.phone!.trim(),
+        ),
+      if ((contactInfo.location ?? '').trim().isNotEmpty)
+        _ContactLink(
+          icon: Icons.location_on_outlined,
+          label: 'LOCATION',
+          value: contactInfo.location!.trim(),
+        ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Get in Touch',
-          style: AppText.body(
-            size: 16,
-            weight: FontWeight.w700,
-            color: AppColors.text,
-          ),
+          'Direct Channels',
+          style: AppText.display(size: 17, weight: FontWeight.w700),
         ),
-        const SizedBox(height: 20),
-        if (contactInfo.email.isNotEmpty)
-          _ContactLink(
-            icon: Icons.email,
-            label: 'Email',
-            value: contactInfo.email,
-            onTap: () => openUrl('mailto:${contactInfo.email}'),
-          ),
-        if (contactInfo.email.isNotEmpty && (contactInfo.linkedinUrl.isNotEmpty || contactInfo.githubUrl.isNotEmpty))
-          const SizedBox(height: 16),
-        if (contactInfo.linkedinUrl.isNotEmpty)
-          _ContactLink(
-            icon: Icons.link,
-            label: 'LinkedIn',
-            value: contactInfo.linkedinUrl.replaceFirst('https://', '').replaceFirst('http://', ''),
-            onTap: () => openUrl(contactInfo.linkedinUrl),
-          ),
-        if (contactInfo.linkedinUrl.isNotEmpty && contactInfo.githubUrl.isNotEmpty)
-          const SizedBox(height: 16),
-        if (contactInfo.githubUrl.isNotEmpty)
-          _ContactLink(
-            icon: Icons.code,
-            label: 'GitHub',
-            value: contactInfo.githubUrl.replaceFirst('https://', '').replaceFirst('http://', ''),
-            onTap: () => openUrl(contactInfo.githubUrl),
-          ),
+        const SizedBox(height: 16),
+        if (links.isEmpty)
+          const EmptyStateCard(
+            icon: Icons.contact_mail_outlined,
+            title: 'No direct links configured',
+            subtitle: 'Use the contact form to send a message.',
+          )
+        else
+          for (var i = 0; i < links.length; i++)
+            Padding(
+              padding: EdgeInsets.only(bottom: i == links.length - 1 ? 0 : 14),
+              child: links[i],
+            ),
       ],
     );
   }
@@ -258,72 +346,61 @@ class _ContactLink extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const _ContactLink({
     required this.icon,
     required this.label,
     required this.value,
-    required this.onTap,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final content = Panel(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: AppColors.cyan.o(.1),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Icon(icon, size: 18, color: AppColors.cyan),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AppText.mono(size: 10, color: AppColors.muted),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  value,
+                  style: AppText.body(size: 13, color: AppColors.text),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          if (onTap != null)
+            const Icon(Icons.north_east, size: 14, color: AppColors.cyan),
+        ],
+      ),
+    );
+
+    if (onTap == null) return content;
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            border: Border.all(color: AppColors.line),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.cyan.o(.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, size: 18, color: AppColors.cyan),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      style: AppText.body(
-                        size: 11,
-                        color: AppColors.muted,
-                        weight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      value,
-                      style: AppText.body(
-                        size: 13,
-                        color: AppColors.text,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(
-                Icons.north_east,
-                size: 14,
-                color: AppColors.cyan,
-              ),
-            ],
-          ),
-        ),
+        child: content,
       ),
     );
   }

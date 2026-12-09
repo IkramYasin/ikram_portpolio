@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:math' show Random;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/chat_service.dart';
@@ -22,7 +22,6 @@ const List<String> _suggestions = [
 ];
 
 /// Floating "Ikram AI" launcher + chat window.
-/// Place it inside a Stack (e.g. `Positioned.fill(child: ChatOverlay())`).
 class ChatOverlay extends StatefulWidget {
   const ChatOverlay({super.key});
 
@@ -40,7 +39,7 @@ class _ChatOverlayState extends State<ChatOverlay> {
   final List<_Msg> _messages = [
     const _Msg(
       _Role.bot,
-      "Hi! I'm Ikram AI. Ask me about his skills, projects, education or interests.",
+      "Hi! I'm Ikram AI. Ask me about his skills, projects, education, or interests.",
     ),
   ];
   bool _open = false;
@@ -110,7 +109,7 @@ class _ChatOverlayState extends State<ChatOverlay> {
 
     if (!mounted) return;
     setState(() {
-      _messages.removeLast(); // the "Thinking..." bubble
+      _messages.removeLast();
       _messages.add(answer);
       _busy = false;
     });
@@ -137,7 +136,7 @@ class _ChatOverlayState extends State<ChatOverlay> {
             ),
             child: TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 200),
+              duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,
               builder: (context, v, child) => Opacity(
                 opacity: v,
@@ -161,50 +160,47 @@ class _ChatOverlayState extends State<ChatOverlay> {
   Widget _buildWindow() {
     final itemCount = _messages.length + (_showSuggestions ? 1 : 0);
 
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      home: Material(
-        type: MaterialType.transparency,
-        child: Container(
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: const Color(0xFF0B1B2C),
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: AppColors.cyan.o(.22)),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x99000000),
-                blurRadius: 60,
-                offset: Offset(0, 25),
+    return Material(
+      type: MaterialType.transparency,
+      child: Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.line),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0xAA000000),
+              blurRadius: 48,
+              offset: Offset(0, 20),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            _header(),
+            Expanded(
+              child: ListView.separated(
+                controller: _scroll,
+                padding: const EdgeInsets.all(15),
+                itemCount: itemCount,
+                separatorBuilder: (_, _) => const SizedBox(height: 11),
+                itemBuilder: (context, i) {
+                  if (i < _messages.length) return _Bubble(_messages[i]);
+                  return _suggestionList();
+                },
               ),
-            ],
-          ),
-          child: Column(
-            children: [
-              _header(),
-              Expanded(
-                child: ListView.separated(
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(15),
-                  itemCount: itemCount,
-                  separatorBuilder: (_, _) => const SizedBox(height: 11),
-                  itemBuilder: (context, i) {
-                    if (i < _messages.length) return _Bubble(_messages[i]);
-                    return _suggestionList();
-                  },
-                ),
+            ),
+            _form(),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 9),
+              child: Text(
+                'AI-generated answers based on the portfolio information.',
+                textAlign: TextAlign.center,
+                style: AppText.body(size: 9.5, color: AppColors.muted),
               ),
-              _form(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 9),
-                child: Text(
-                  'AI-generated answers based on the portfolio information.',
-                  textAlign: TextAlign.center,
-                  style: AppText.body(size: 9, color: const Color(0xFF72899D)),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -212,19 +208,19 @@ class _ChatOverlayState extends State<ChatOverlay> {
 
   Widget _header() {
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(14),
       decoration: const BoxDecoration(
-        color: Color(0xFF10243A),
+        color: AppColors.bg,
         border: Border(bottom: BorderSide(color: AppColors.line)),
       ),
       child: Row(
         children: [
           Container(
-            width: 35,
-            height: 35,
+            width: 34,
+            height: 34,
             decoration: BoxDecoration(
               color: AppColors.cyan.o(.12),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(9),
             ),
             child: const Icon(
               Icons.auto_awesome,
@@ -239,7 +235,7 @@ class _ChatOverlayState extends State<ChatOverlay> {
               children: [
                 Text(
                   'Ikram AI',
-                  style: AppText.body(size: 12, weight: FontWeight.w700),
+                  style: AppText.body(size: 13, weight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Row(
@@ -248,23 +244,17 @@ class _ChatOverlayState extends State<ChatOverlay> {
                     const SizedBox(width: 5),
                     Text(
                       'Portfolio assistant',
-                      style: AppText.body(size: 10, color: AppColors.muted),
+                      style: AppText.body(size: 10.5, color: AppColors.muted),
                     ),
                   ],
                 ),
               ],
             ),
           ),
-          MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
-              onTap: _toggle,
-              child: const Icon(
-                Icons.close,
-                size: 22,
-                color: Color(0xFF9EB3C6),
-              ),
-            ),
+          IconButton(
+            tooltip: 'Close chat',
+            onPressed: _toggle,
+            icon: const Icon(Icons.close, size: 20, color: AppColors.muted),
           ),
         ],
       ),
@@ -286,16 +276,17 @@ class _ChatOverlayState extends State<ChatOverlay> {
                   onTap: () => _send(q),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
+                      horizontal: 11,
+                      vertical: 7,
                     ),
                     decoration: BoxDecoration(
+                      color: AppColors.bg,
                       borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.cyan.o(.22)),
+                      border: Border.all(color: AppColors.cyan.o(.3)),
                     ),
                     child: Text(
                       q,
-                      style: AppText.body(size: 10, color: AppColors.cyan),
+                      style: AppText.body(size: 11, color: AppColors.cyan),
                     ),
                   ),
                 ),
@@ -321,14 +312,14 @@ class _ChatOverlayState extends State<ChatOverlay> {
               inputFormatters: [LengthLimitingTextInputFormatter(500)],
               textInputAction: TextInputAction.send,
               onSubmitted: _send,
-              style: AppText.body(size: 12),
+              style: AppText.body(size: 12.5),
               cursorColor: AppColors.cyan,
               decoration: InputDecoration(
                 isDense: true,
                 filled: true,
-                fillColor: const Color(0xFF071522),
+                fillColor: AppColors.bg,
                 hintText: 'Ask me something...',
-                hintStyle: AppText.body(size: 12, color: AppColors.muted),
+                hintStyle: AppText.body(size: 12.5, color: AppColors.muted),
                 contentPadding: const EdgeInsets.all(11),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
@@ -381,13 +372,13 @@ class _Launcher extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 11),
           decoration: BoxDecoration(
-            color: const Color(0xFF10283D),
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: AppColors.cyan.o(.35)),
+            border: Border.all(color: AppColors.cyan.o(.4)),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x77000000),
-                blurRadius: 35,
+                color: Color(0x88000000),
+                blurRadius: 28,
                 offset: Offset(0, 10),
               ),
             ],
@@ -400,9 +391,9 @@ class _Launcher extends StatelessWidget {
               Text(
                 'Ikram AI',
                 style: AppText.body(
-                  size: 12,
+                  size: 12.5,
                   weight: FontWeight.w700,
-                  color: const Color(0xFFEAFAFF),
+                  color: AppColors.text,
                 ),
               ),
             ],
@@ -426,28 +417,29 @@ class _Bubble extends StatelessWidget {
     Color fg;
     Border? border;
     FontStyle? fontStyle;
-    double fontSize = 12;
+    double fontSize = 12.5;
 
     switch (msg.role) {
       case _Role.user:
-        bg = const Color(0xFF07546A);
-        fg = const Color(0xFFEFFCFF);
+        bg = AppColors.cyan.o(.14);
+        fg = AppColors.text;
+        border = Border.all(color: AppColors.cyan.o(.3));
         break;
       case _Role.loading:
-        bg = const Color(0xFF142B41);
-        fg = const Color(0xFF91A8BC);
+        bg = AppColors.bg;
+        fg = AppColors.muted;
         border = Border.all(color: AppColors.line);
         fontStyle = FontStyle.italic;
-        fontSize = 11;
+        fontSize = 11.5;
         break;
       case _Role.error:
-        bg = const Color(0xFF142B41);
-        fg = const Color(0xFFFFB4B4);
-        border = Border.all(color: AppColors.line);
+        bg = AppColors.danger.o(.1);
+        fg = const Color(0xFFFCA5A5);
+        border = Border.all(color: AppColors.danger.o(.35));
         break;
       case _Role.bot:
-        bg = const Color(0xFF142B41);
-        fg = const Color(0xFFDCEBF7);
+        bg = AppColors.bg;
+        fg = AppColors.text;
         border = Border.all(color: AppColors.line);
         break;
     }
@@ -457,10 +449,10 @@ class _Bubble extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 320),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: bg,
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(10),
             border: border,
           ),
           child: SelectableText(

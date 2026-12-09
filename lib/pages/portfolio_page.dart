@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/portfolio_store.dart';
+import '../theme/app_theme.dart';
 import '../widgets/about_section.dart';
-import '../widgets/chat_widget.dart';
 import '../widgets/certificates_section.dart';
+import '../widgets/chat_widget.dart';
 import '../widgets/common.dart';
 import '../widgets/contact_section.dart';
 import '../widgets/experience_section.dart';
@@ -31,8 +32,11 @@ class _PortfolioPageState extends State<PortfolioPage> {
   @override
   void initState() {
     super.initState();
-    // Load the portfolio data when the page is first initialized.
-    context.read<PortfolioStore>().load();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<PortfolioStore>().load();
+      }
+    });
   }
 
   @override
@@ -67,15 +71,30 @@ class _PortfolioPageState extends State<PortfolioPage> {
 
     return Consumer<PortfolioStore>(
       builder: (context, store, child) {
-        // Show a loading indicator while the data is being fetched.
         if (store.isLoading) {
-          return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
+          return Scaffold(
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  top: headerHeight,
+                  child: const _PortfolioLoadingSkeleton(),
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: SiteHeader(
+                    active: _active,
+                    onNav: _goTo,
+                    menuOpen: _menuOpen,
+                    onToggleMenu: () => setState(() => _menuOpen = !_menuOpen),
+                  ),
+                ),
+              ],
             ),
           );
         }
-        // Once loaded, display the portfolio content.
+
         return Scaffold(
           body: Stack(
             children: [
@@ -93,6 +112,17 @@ class _PortfolioPageState extends State<PortfolioPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
+                                if (store.errorMessage != null)
+                                  SectionWrap(
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 16),
+                                      child: ErrorBanner(
+                                        message: store.errorMessage!,
+                                        onRetry: () => store.load(force: true),
+                                        onDismiss: store.clearError,
+                                      ),
+                                    ),
+                                  ),
                                 _buildPage(i),
                                 SiteFooter(onHome: () => _goTo(0)),
                               ],
@@ -126,6 +156,52 @@ class _PortfolioPageState extends State<PortfolioPage> {
           ),
         );
       },
+    );
+  }
+}
+
+class _PortfolioLoadingSkeleton extends StatelessWidget {
+  const _PortfolioLoadingSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final cols = R.gridColumns(context);
+    return SingleChildScrollView(
+      child: SectionBlock(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SkeletonBox(width: 200, height: 28, radius: 20),
+            const SizedBox(height: 24),
+            const SkeletonBox(width: 480, height: 52, radius: 10),
+            const SizedBox(height: 16),
+            const SkeletonBox(width: 560, height: 68, radius: 10),
+            const SizedBox(height: 28),
+            Row(
+              children: const [
+                SkeletonBox(width: 160, height: 44, radius: 9),
+                SizedBox(width: 12),
+                SkeletonBox(width: 140, height: 44, radius: 9),
+              ],
+            ),
+            const SizedBox(height: 48),
+            ResponsiveGrid(
+              columns: cols,
+              gap: 18,
+              children: const [
+                SkeletonBox(height: 180, radius: 12),
+                SkeletonBox(height: 180, radius: 12),
+                SkeletonBox(height: 180, radius: 12),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Loading portfolio...',
+              style: AppText.body(size: 12, color: AppColors.muted),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

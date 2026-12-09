@@ -11,38 +11,70 @@ class TrainingDialog extends StatefulWidget {
 }
 
 class _TrainingDialogState extends State<TrainingDialog> {
-  late TextEditingController _nameController;
-  late TextEditingController _institutionController;
-  late TextEditingController _yearController;
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _institutionController;
+  late final TextEditingController _yearController;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.training?.name ?? '');
-    _institutionController = TextEditingController(text: widget.training?.institution ?? '');
+    _institutionController =
+        TextEditingController(text: widget.training?.institution ?? '');
     _yearController = TextEditingController(text: widget.training?.year ?? '');
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _institutionController.dispose();
+    _yearController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.training == null ? 'Add Training' : 'Edit Training'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _nameController,
-            decoration: const InputDecoration(labelText: 'Name'),
+      title: Text(widget.training == null ? 'Add Education / Training' : 'Edit Entry'),
+      content: SizedBox(
+        width: 440,
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Program or Course Name',
+                  hintText: 'e.g. BS Computer Science',
+                ),
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _institutionController,
+                decoration: const InputDecoration(
+                  labelText: 'Institution',
+                  hintText: 'e.g. University of Turbat',
+                ),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Institution is required'
+                    : null,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _yearController,
+                decoration: const InputDecoration(
+                  labelText: 'Year / Duration (optional)',
+                  hintText: 'e.g. 2022 - Present',
+                ),
+              ),
+            ],
           ),
-          TextField(
-            controller: _institutionController,
-            decoration: const InputDecoration(labelText: 'Institution'),
-          ),
-          TextField(
-            controller: _yearController,
-            decoration: const InputDecoration(labelText: 'Year'),
-          ),
-        ],
+        ),
       ),
       actions: [
         TextButton(
@@ -51,12 +83,15 @@ class _TrainingDialogState extends State<TrainingDialog> {
         ),
         ElevatedButton(
           onPressed: () {
-            final training = Training(
-              name: _nameController.text,
-              institution: _institutionController.text,
-              year: _yearController.text,
+            if (!_formKey.currentState!.validate()) return;
+            final yr = _yearController.text.trim();
+            Navigator.of(context).pop(
+              Training(
+                name: _nameController.text.trim(),
+                institution: _institutionController.text.trim(),
+                year: yr.isEmpty ? null : yr,
+              ),
             );
-            Navigator.of(context).pop(training);
           },
           child: const Text('Save'),
         ),

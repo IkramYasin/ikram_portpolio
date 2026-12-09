@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-
-import '../theme/app_theme.dart';
 import 'package:provider/provider.dart';
-import '../services/portfolio_store.dart';
+
 import '../models/portfolio_data.dart';
+import '../services/portfolio_store.dart';
+import '../theme/app_theme.dart';
 import 'common.dart';
 
 class HeroSection extends StatelessWidget {
@@ -19,23 +19,35 @@ class HeroSection extends StatelessWidget {
         constraints: BoxConstraints(minHeight: mobile ? 0 : 520),
         child: Consumer<PortfolioStore>(
           builder: (context, store, child) {
+            final data = store.portfolioData;
             return mobile
                 ? Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const SizedBox(height: 40),
-                      _HeroCopy(onNav: onNav, contactInfo: store.portfolioData.contactInfo),
+                      _HeroCopy(
+                        onNav: onNav,
+                        about: data.about,
+                        contactInfo: data.contactInfo,
+                      ),
                       const SizedBox(height: 50),
-                      const _HeroVisual(),
+                      const Center(child: _HeroVisual()),
                       const SizedBox(height: 60),
                     ],
                   )
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Expanded(flex: 10, child: _HeroCopy(onNav: onNav, contactInfo: store.portfolioData.contactInfo)),
-                      const SizedBox(width: 20),
-                      const Expanded(flex: 9, child: _HeroVisual()),
+                      Expanded(
+                        flex: 10,
+                        child: _HeroCopy(
+                          onNav: onNav,
+                          about: data.about,
+                          contactInfo: data.contactInfo,
+                        ),
+                      ),
+                      const SizedBox(width: 24),
+                      const Expanded(flex: 9, child: Center(child: _HeroVisual())),
                     ],
                   );
           },
@@ -46,9 +58,14 @@ class HeroSection extends StatelessWidget {
 }
 
 class _HeroCopy extends StatelessWidget {
-  const _HeroCopy({required this.onNav, required this.contactInfo});
+  const _HeroCopy({
+    required this.onNav,
+    required this.about,
+    required this.contactInfo,
+  });
 
   final void Function(int index) onNav;
+  final About about;
   final ContactInfo contactInfo;
 
   @override
@@ -58,18 +75,49 @@ class _HeroCopy extends StatelessWidget {
     final mobile = R.isMobile(context);
 
     final double h1Size = small
-        ? 48
+        ? 44
         : mobile
-            ? 58
-            : (R.isTablet(context) ? 62 : (w * 0.06).clamp(52.0, 74.0).toDouble());
-    final h2Size = small ? 16.0 : (w * 0.018).clamp(15.0, 22.0).toDouble();
+            ? 54
+            : (R.isTablet(context)
+                ? 58
+                : (w * 0.055).clamp(48.0, 68.0).toDouble());
+    final h2Size = small ? 16.0 : (w * 0.017).clamp(15.0, 21.0).toDouble();
 
     final h1Style = AppText.display(
       size: h1Size,
       weight: FontWeight.w700,
       height: 1.1,
-      letterSpacing: -h1Size * 0.05,
+      letterSpacing: -h1Size * 0.045,
     );
+
+    final displayName = about.name.trim().isNotEmpty
+        ? about.name.trim()
+        : 'Ikram Yasin';
+    final hasCv = (contactInfo.cvUrl ?? '').trim().isNotEmpty;
+
+    final socialItems = <Widget>[
+      if (contactInfo.linkedinUrl.trim().isNotEmpty)
+        HoverLink(
+          label: 'LinkedIn',
+          onTap: () => openUrl(contactInfo.linkedinUrl),
+        ),
+      if (contactInfo.githubUrl.trim().isNotEmpty)
+        HoverLink(
+          label: 'GitHub',
+          onTap: () => openUrl(contactInfo.githubUrl),
+        ),
+      if (contactInfo.email.trim().isNotEmpty)
+        HoverLink(
+          label: 'Contact',
+          onTap: () => onNav(6),
+        ),
+    ];
+
+    final spacedSocials = <Widget>[];
+    for (var i = 0; i < socialItems.length; i++) {
+      if (i > 0) spacedSocials.add(const _Dot());
+      spacedSocials.add(socialItems[i]);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -77,9 +125,9 @@ class _HeroCopy extends StatelessWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
           decoration: BoxDecoration(
-            color: AppColors.cyan.o(.055),
+            color: AppColors.cyan.o(.06),
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: AppColors.cyan.o(.22)),
+            border: Border.all(color: AppColors.cyan.o(.24)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -90,91 +138,77 @@ class _HeroCopy extends StatelessWidget {
                 child: Text(
                   'AVAILABLE FOR OPPORTUNITIES',
                   style: AppText.body(
-                    size: small ? 8 : 10,
+                    size: small ? 9 : 10,
                     weight: FontWeight.w700,
                     color: AppColors.cyan,
-                    letterSpacing: small ? 1.2 : 2,
+                    letterSpacing: small ? 1.1 : 1.8,
                   ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 26),
         Text(
-          "Hello, I'm Ikram Yasin",
-          style: AppText.body(size: 17, color: AppColors.muted),
+          "Hello, I'm $displayName",
+          style: AppText.body(size: 16, color: AppColors.muted),
         ),
-        const SizedBox(height: 3),
+        const SizedBox(height: 6),
         Text('Building Digital Experiences That Matter.', style: h1Style),
-        const SizedBox(height: 22),
+        const SizedBox(height: 20),
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 530),
           child: Text.rich(
             TextSpan(
               children: [
                 const TextSpan(text: 'A '),
-                TextSpan(
+                const TextSpan(
                   text: 'Computer Science Student',
                   style: TextStyle(color: AppColors.cyan),
                 ),
                 const TextSpan(
-                    text:
-                        ' and Flutter & Dart Developer passionate about creating beautiful, functional, and user-friendly applications. I also explore Python, Data Analysis, and Artificial Intelligence.'),
+                  text:
+                      ' and Flutter & Dart Developer passionate about creating clean, functional, and user-friendly applications. I also explore Python, Data Analysis, and Artificial Intelligence.',
+                ),
               ],
             ),
             style: AppText.display(
               size: h2Size,
               weight: FontWeight.w500,
-              height: 1.4,
-              letterSpacing: -0.4,
+              height: 1.45,
+              letterSpacing: -0.3,
             ),
           ),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 30),
         Wrap(
           spacing: 12,
           runSpacing: 12,
           children: [
             AppButton(label: 'Explore My Work', onTap: () => onNav(3)),
-            AppButton(
-              label: 'Download CV',
-              primary: false,
-              onTap: () {
-                if (contactInfo.cvUrl != null && contactInfo.cvUrl!.isNotEmpty) {
-                  openUrl(contactInfo.cvUrl!);
-                }
-              },
-            ),
-          ],
-        ),
-        const SizedBox(height: 38),
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 15,
-          runSpacing: 8,
-          children: [
-            if (contactInfo.linkedinUrl.isNotEmpty)
-              HoverLink(
-                label: 'LinkedIn',
-                onTap: () => openUrl(contactInfo.linkedinUrl),
-              ),
-            if (contactInfo.linkedinUrl.isNotEmpty || contactInfo.githubUrl.isNotEmpty)
-              const _Dot(),
-            if (contactInfo.githubUrl.isNotEmpty)
-              HoverLink(
-                label: 'GitHub',
-                onTap: () => openUrl(contactInfo.githubUrl),
-              ),
-            if ((contactInfo.linkedinUrl.isNotEmpty || contactInfo.githubUrl.isNotEmpty) && contactInfo.email.isNotEmpty)
-              const _Dot(),
-            if (contactInfo.email.isNotEmpty)
-              HoverLink(
-                label: 'Email',
-                onTap: () => openUrl('mailto:${contactInfo.email}'),
+            if (hasCv)
+              AppButton(
+                label: 'Download CV',
+                primary: false,
+                onTap: () => openUrl(contactInfo.cvUrl!),
+              )
+            else
+              AppButton(
+                label: 'Get in Touch',
+                primary: false,
+                onTap: () => onNav(6),
               ),
           ],
         ),
+        if (spacedSocials.isNotEmpty) ...[
+          const SizedBox(height: 36),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 15,
+            runSpacing: 8,
+            children: spacedSocials,
+          ),
+        ],
       ],
     );
   }
@@ -189,7 +223,7 @@ class _Dot extends StatelessWidget {
       width: 3,
       height: 3,
       decoration: const BoxDecoration(
-        color: Color(0xFF547086),
+        color: AppColors.muted,
         shape: BoxShape.circle,
       ),
     );
@@ -204,10 +238,10 @@ class _HeroVisual extends StatelessWidget {
     final mobile = R.isMobile(context);
     final small = R.isSmall(context);
     final size = small
-        ? 280.0
+        ? 260.0
         : mobile
-            ? 320.0
-            : 420.0;
+            ? 300.0
+            : 390.0;
     return SizedBox(
       width: size,
       height: size,
@@ -217,24 +251,24 @@ class _HeroVisual extends StatelessWidget {
         children: [
           _Ring(size: size),
           const _Avatar(),
-          Positioned(
-            top: 20,
+          const Positioned(
+            top: 18,
             right: 0,
             child: _FloatingChip(
               icon: Icons.flutter_dash,
               label: 'Flutter',
             ),
           ),
-          Positioned(
-            top: 120,
-            left: -20,
+          const Positioned(
+            top: 115,
+            left: -12,
             child: _FloatingChip(
               icon: Icons.code,
               label: 'Dart & Python',
             ),
           ),
-          Positioned(
-            bottom: 0,
+          const Positioned(
+            bottom: 4,
             child: _FloatingChip(
               icon: Icons.auto_awesome,
               label: 'AI / ML',
@@ -254,16 +288,23 @@ class _Avatar extends StatelessWidget {
     final mobile = R.isMobile(context);
     final small = R.isSmall(context);
     final size = small
-        ? 180.0
+        ? 170.0
         : mobile
-            ? 220.0
-            : 280.0;
+            ? 200.0
+            : 260.0;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.cyan, width: 4),
+        border: Border.all(color: AppColors.cyan.o(.75), width: 3),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.cyan.o(.16),
+            blurRadius: 40,
+            spreadRadius: 2,
+          ),
+        ],
         image: const DecorationImage(
           image: AssetImage('assets/avatar.png'),
           fit: BoxFit.cover,
@@ -285,11 +326,9 @@ class _Ring extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.cyan.o(0.1), width: 1),
+        border: Border.all(color: AppColors.line, width: 1),
       ),
-      child: CustomPaint(
-        painter: _RingPainter(),
-      ),
+      child: CustomPaint(painter: _RingPainter()),
     );
   }
 }
@@ -323,32 +362,29 @@ class _FloatingChip extends StatelessWidget {
     final small = R.isSmall(context);
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: small ? 8 : 12,
+        horizontal: small ? 10 : 12,
         vertical: small ? 6 : 8,
       ),
       decoration: BoxDecoration(
-        color: AppColors.panelA,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(9),
-        border: Border.all(color: AppColors.cyan.o(0.2)),
+        border: Border.all(color: AppColors.line),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x55000000),
-            blurRadius: 30,
-            offset: Offset(0, 12),
+            color: Color(0x66000000),
+            blurRadius: 24,
+            offset: Offset(0, 10),
           ),
         ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: small ? 11 : 13, color: AppColors.cyan),
+          Icon(icon, size: small ? 12 : 14, color: AppColors.cyan),
           const SizedBox(width: 6),
           Text(
             label,
-            style: AppText.body(
-              size: small ? 10 : 12,
-              color: const Color(0xFFD8E8F4),
-            ),
+            style: AppText.body(size: small ? 10.5 : 12, color: AppColors.text),
           ),
         ],
       ),

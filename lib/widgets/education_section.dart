@@ -1,6 +1,3 @@
-import 'package:ikram_portpolio/widgets/add_certificate_dialog.dart';
-import 'package:ikram_portpolio/models/portfolio_data.dart';
-import 'package:ikram_portpolio/widgets/add_training_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -22,11 +19,11 @@ class EducationSection extends StatelessWidget {
             title: 'Education &',
             accent: 'certifications.',
           ),
-          const SizedBox(height: 35),
+          const SizedBox(height: 32),
           ResponsiveGrid(
-            columns: R.gridColumns(context),
-            gap: 16,
-            children: [
+            columns: R.isMobile(context) ? 1 : 2,
+            gap: 18,
+            children: const [
               _TrainingList(expanded: true),
               _CertificateList(expanded: true),
             ],
@@ -46,75 +43,41 @@ class _TrainingList extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<PortfolioStore>(
       builder: (context, store, child) {
-        final records = expanded ? store.portfolioData.training : store.portfolioData.training.take(3).toList();
+        final records = expanded
+            ? store.portfolioData.training
+            : store.portfolioData.training.take(3).toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Certifications', style: AppText.display(size: 18, weight: FontWeight.w700)),
-                AppButton(
-                  label: 'Add',
-                  onTap: () async {
-                    if (!context.mounted) return;
-                    final newCertificate = await showDialog<Certificate>(
-                      context: context,
-                      builder: (context) => const AddCertificateDialog(),
-                    );
-                    if (newCertificate != null) {
-                      if (!context.mounted) return;
-                      final store = context.read<PortfolioStore>();
-                      store.addCertificate(newCertificate);
-                    }
-                  },
-                  primary: false,
-                ),
-              ],
+            Text(
+              'Training',
+              style: AppText.display(size: 18, weight: FontWeight.w700),
             ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Training', style: AppText.display(size: 18, weight: FontWeight.w700)),
-                AppButton(
-                  label: 'Add',
-                  onTap: () async {
-                    if (!context.mounted) return;
-                    final newTraining = await showDialog<Training>(
-                      context: context,
-                      builder: (context) => const AddTrainingDialog(),
-                    );
-                    if (newTraining != null) {
-                      if (!context.mounted) return;
-                      final store = context.read<PortfolioStore>();
-                      store.addTraining(newTraining);
-                    }
-                  },
-                  primary: false,
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            for (final record in records)
-              HoverCard(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${record.institution} · ${record.name}',
+            const SizedBox(height: 16),
+            if (records.isEmpty)
+              const EmptyStateCard(
+                icon: Icons.school_outlined,
+                title: 'No training records',
+                subtitle: 'Training entries will appear here.',
+              )
+            else
+              for (var i = 0; i < records.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(bottom: i == records.length - 1 ? 0 : 12),
+                  child: HoverCard(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Text(
+                        '${records[i].institution} · ${records[i].name}',
                         style: AppText.body(
-                          size: 12,
+                          size: 13,
                           weight: FontWeight.w600,
-                          color: const Color(0xFFC4D6E5),
+                          color: AppColors.text,
                         ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
           ],
         );
       },
@@ -131,35 +94,54 @@ class _CertificateList extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<PortfolioStore>(
       builder: (context, store, child) {
-        final records = expanded ? store.portfolioData.certificates : store.portfolioData.certificates.take(3).toList();
+        final records = expanded
+            ? store.portfolioData.certificates
+            : store.portfolioData.certificates.take(3).toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final record in records)
-              HoverCard(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${record.name} · ${record.institution}',
-                        style: AppText.body(
-                          size: 12,
-                          weight: FontWeight.w600,
-                          color: const Color(0xFFC4D6E5),
-                        ),
+            Text(
+              'Certifications',
+              style: AppText.display(size: 18, weight: FontWeight.w700),
+            ),
+            const SizedBox(height: 16),
+            if (records.isEmpty)
+              const EmptyStateCard(
+                icon: Icons.verified_outlined,
+                title: 'No certificates',
+                subtitle: 'Certificates will appear here.',
+              )
+            else
+              for (var i = 0; i < records.length; i++)
+                Padding(
+                  padding: EdgeInsets.only(bottom: i == records.length - 1 ? 0 : 12),
+                  child: HoverCard(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${records[i].name} · ${records[i].institution}',
+                            style: AppText.body(
+                              size: 13,
+                              weight: FontWeight.w600,
+                              color: AppColors.text,
+                            ),
+                          ),
+                          if (records[i].url.trim().isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            AppButton(
+                              label: 'Verify',
+                              onTap: () => openUrl(records[i].url),
+                              primary: false,
+                            ),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: 5),
-                      AppButton(
-                        label: 'Verify',
-                        onTap: () => openUrl(record.url),
-                        primary: false,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
           ],
         );
       },

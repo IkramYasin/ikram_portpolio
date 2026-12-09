@@ -1,3 +1,32 @@
+String _asString(dynamic value, [String fallback = '']) {
+  if (value is String) return value;
+  if (value == null) return fallback;
+  return value.toString();
+}
+
+String? _asNullableString(dynamic value) {
+  if (value == null) return null;
+  final s = value.toString().trim();
+  return s.isEmpty ? null : s;
+}
+
+double _asUnitDouble(dynamic value, [double fallback = 0.5]) {
+  if (value is num) {
+    return value.toDouble().clamp(0.0, 1.0);
+  }
+  final parsed = double.tryParse(_asString(value));
+  if (parsed == null) return fallback;
+  return parsed.clamp(0.0, 1.0);
+}
+
+List<T> _asList<T>(dynamic value, T Function(Map<String, dynamic>) mapper) {
+  if (value is! List) return <T>[];
+  return value
+      .whereType<Map>()
+      .map((item) => mapper(Map<String, dynamic>.from(item)))
+      .toList();
+}
+
 class PortfolioData {
   final About about;
   final List<Skill> skills;
@@ -32,17 +61,20 @@ class PortfolioData {
   }
 
   factory PortfolioData.fromJson(Map<String, dynamic> json) {
+    final aboutMap = json['about'] is Map
+        ? Map<String, dynamic>.from(json['about'] as Map)
+        : <String, dynamic>{};
+    final contactMap = json['contactInfo'] is Map
+        ? Map<String, dynamic>.from(json['contactInfo'] as Map)
+        : <String, dynamic>{};
+
     return PortfolioData(
-      about: About.fromJson(json['about'] ?? {}),
-      skills: (json['skills'] as List).map((i) => Skill.fromJson(i)).toList(),
-      projects:
-          (json['projects'] as List).map((i) => Project.fromJson(i)).toList(),
-      training:
-          (json['training'] as List).map((i) => Training.fromJson(i)).toList(),
-      certificates: (json['certificates'] as List)
-          .map((i) => Certificate.fromJson(i))
-          .toList(),
-      contactInfo: ContactInfo.fromJson(json['contactInfo'] ?? {}),
+      about: About.fromJson(aboutMap),
+      skills: _asList(json['skills'], Skill.fromJson),
+      projects: _asList(json['projects'], Project.fromJson),
+      training: _asList(json['training'], Training.fromJson),
+      certificates: _asList(json['certificates'], Certificate.fromJson),
+      contactInfo: ContactInfo.fromJson(contactMap),
     );
   }
 
@@ -98,9 +130,9 @@ class About {
 
   factory About.fromJson(Map<String, dynamic> json) {
     return About(
-      name: json['name'] ?? '',
-      profession: json['profession'] ?? '',
-      summary: json['summary'] ?? '',
+      name: _asString(json['name']),
+      profession: _asString(json['profession']),
+      summary: _asString(json['summary']),
     );
   }
 
@@ -131,8 +163,8 @@ class Skill {
 
   factory Skill.fromJson(Map<String, dynamic> json) {
     return Skill(
-      name: json['name'],
-      level: (json['level'] as num).toDouble(),
+      name: _asString(json['name']),
+      level: _asUnitDouble(json['level'], 0.5),
     );
   }
 
@@ -150,11 +182,12 @@ class Project {
   String url;
   List<String> tags;
 
-  Project(
-      {required this.name,
-      required this.description,
-      required this.url,
-      required this.tags});
+  Project({
+    required this.name,
+    required this.description,
+    required this.url,
+    required this.tags,
+  });
 
   Project copyWith({
     String? name,
@@ -166,16 +199,24 @@ class Project {
       name: name ?? this.name,
       description: description ?? this.description,
       url: url ?? this.url,
-      tags: tags ?? this.tags,
+      tags: List<String>.from(tags ?? this.tags),
     );
   }
 
   factory Project.fromJson(Map<String, dynamic> json) {
+    final rawTags = json['tags'];
+    final parsedTags = rawTags is List
+        ? rawTags
+              .map((t) => _asString(t).trim())
+              .where((t) => t.isNotEmpty)
+              .toList()
+        : <String>[];
+
     return Project(
-      name: json['name'],
-      description: json['description'],
-      url: json['url'],
-      tags: List<String>.from(json['tags'] ?? []),
+      name: _asString(json['name']),
+      description: _asString(json['description']),
+      url: _asString(json['url']),
+      tags: parsedTags,
     );
   }
 
@@ -210,9 +251,9 @@ class Training {
 
   factory Training.fromJson(Map<String, dynamic> json) {
     return Training(
-      name: json['name'],
-      institution: json['institution'],
-      year: json['year'],
+      name: _asString(json['name']),
+      institution: _asString(json['institution']),
+      year: _asNullableString(json['year']),
     );
   }
 
@@ -231,11 +272,12 @@ class Certificate {
   String? year;
   String url;
 
-  Certificate(
-      {required this.name,
-      required this.institution,
-      this.year,
-      required this.url});
+  Certificate({
+    required this.name,
+    required this.institution,
+    this.year,
+    required this.url,
+  });
 
   Certificate copyWith({
     String? name,
@@ -253,10 +295,10 @@ class Certificate {
 
   factory Certificate.fromJson(Map<String, dynamic> json) {
     return Certificate(
-      name: json['name'],
-      institution: json['institution'],
-      year: json['year'],
-      url: json['url'],
+      name: _asString(json['name']),
+      institution: _asString(json['institution']),
+      year: _asNullableString(json['year']),
+      url: _asString(json['url']),
     );
   }
 
@@ -294,25 +336,28 @@ class ContactInfo {
     String? phone,
     String? location,
     String? cvUrl,
+    bool clearPhone = false,
+    bool clearLocation = false,
+    bool clearCvUrl = false,
   }) {
     return ContactInfo(
       email: email ?? this.email,
       githubUrl: githubUrl ?? this.githubUrl,
       linkedinUrl: linkedinUrl ?? this.linkedinUrl,
-      phone: phone ?? this.phone,
-      location: location ?? this.location,
-      cvUrl: cvUrl ?? this.cvUrl,
+      phone: clearPhone ? null : (phone ?? this.phone),
+      location: clearLocation ? null : (location ?? this.location),
+      cvUrl: clearCvUrl ? null : (cvUrl ?? this.cvUrl),
     );
   }
 
   factory ContactInfo.fromJson(Map<String, dynamic> json) {
     return ContactInfo(
-      email: json['email'] ?? '',
-      githubUrl: json['githubUrl'] ?? '',
-      linkedinUrl: json['linkedinUrl'] ?? '',
-      phone: json['phone'],
-      location: json['location'],
-      cvUrl: json['cvUrl'],
+      email: _asString(json['email']),
+      githubUrl: _asString(json['githubUrl']),
+      linkedinUrl: _asString(json['linkedinUrl']),
+      phone: _asNullableString(json['phone']),
+      location: _asNullableString(json['location']),
+      cvUrl: _asNullableString(json['cvUrl']),
     );
   }
 
@@ -325,5 +370,76 @@ class ContactInfo {
       'location': location,
       'cvUrl': cvUrl,
     };
+  }
+}
+
+enum MessageSource { firestore, backend }
+
+class ContactMessage {
+  final String id;
+  final String name;
+  final String email;
+  final String subject;
+  final String message;
+  final DateTime createdAt;
+  final bool isRead;
+  final MessageSource source;
+
+  ContactMessage({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.subject,
+    required this.message,
+    required this.createdAt,
+    required this.isRead,
+    this.source = MessageSource.firestore,
+  });
+
+  ContactMessage copyWith({bool? isRead}) {
+    return ContactMessage(
+      id: id,
+      name: name,
+      email: email,
+      subject: subject,
+      message: message,
+      createdAt: createdAt,
+      isRead: isRead ?? this.isRead,
+      source: source,
+    );
+  }
+
+  factory ContactMessage.fromFirestore(String id, Map<String, dynamic> json) {
+    final rawDate = json['createdAt'];
+    final parsedDate = rawDate is String
+        ? (DateTime.tryParse(rawDate) ?? DateTime.now())
+        : DateTime.now();
+    return ContactMessage(
+      id: id,
+      name: _asString(json['name']),
+      email: _asString(json['email']),
+      subject: _asString(json['subject'], 'Portfolio Inquiry'),
+      message: _asString(json['message']),
+      createdAt: parsedDate,
+      isRead: json['isRead'] == true,
+      source: MessageSource.firestore,
+    );
+  }
+
+  factory ContactMessage.fromBackend(Map<String, dynamic> json) {
+    final rawDate = json['created_at'];
+    final parsedDate = rawDate is String
+        ? (DateTime.tryParse(rawDate) ?? DateTime.now())
+        : DateTime.now();
+    return ContactMessage(
+      id: _asString(json['id']),
+      name: _asString(json['name']),
+      email: _asString(json['email']),
+      subject: _asString(json['subject'], 'Portfolio Inquiry'),
+      message: _asString(json['message']),
+      createdAt: parsedDate,
+      isRead: json['is_read'] == true,
+      source: MessageSource.backend,
+    );
   }
 }

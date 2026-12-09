@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/portfolio_store.dart';
-
 import '../theme/app_theme.dart';
 import 'common.dart';
 
@@ -16,7 +15,7 @@ class SiteFooter extends StatelessWidget {
     final mobile = R.isMobile(context);
     final small = R.isSmall(context);
     final textStyle = AppText.body(
-      size: small ? 10 : 11,
+      size: small ? 10.5 : 11.5,
       color: AppColors.muted,
     );
 
@@ -34,68 +33,83 @@ class SiteFooter extends StatelessWidget {
       builder: (context, store, child) {
         final contactInfo = store.portfolioData.contactInfo;
 
-        final socialLinks = <Widget>[];
-        if (contactInfo.githubUrl.isNotEmpty) {
-          socialLinks.add(_SocialLink(icon: Icons.code, label: 'GitHub', url: contactInfo.githubUrl));
-        }
-        if (contactInfo.linkedinUrl.isNotEmpty) {
-          socialLinks.add(_SocialLink(icon: Icons.link, label: 'LinkedIn', url: contactInfo.linkedinUrl));
-        }
-        if (contactInfo.email.isNotEmpty) {
-          socialLinks.add(_SocialLink(icon: Icons.email, label: 'Email', url: 'mailto:${contactInfo.email}'));
-        }
+        final socialLinks = <Widget>[
+          if (contactInfo.githubUrl.trim().isNotEmpty)
+            _SocialLink(
+              icon: Icons.code,
+              label: 'GitHub',
+              onTap: () => openUrl(contactInfo.githubUrl),
+            ),
+          if (contactInfo.linkedinUrl.trim().isNotEmpty)
+            _SocialLink(
+              icon: Icons.link,
+              label: 'LinkedIn',
+              onTap: () => openUrl(contactInfo.linkedinUrl),
+            ),
+          if (contactInfo.email.trim().isNotEmpty)
+            _SocialLink(
+              icon: Icons.email_outlined,
+              label: 'Email',
+              onTap: () => openUrl('mailto:${contactInfo.email.trim()}'),
+            ),
+          _SocialLink(
+            icon: Icons.admin_panel_settings_outlined,
+            label: 'Admin',
+            onTap: () => Navigator.of(context).pushNamed('/admin'),
+          ),
+        ];
 
-    return SectionWrap(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(0, 25, 0, 32),
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.line)),
-        ),
-        child: mobile
-            ? Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [brand, copyright],
-                  ),
-                  const SizedBox(height: 20),
-                  tagline,
-                  const SizedBox(height: 20),
-                  Wrap(
-                    spacing: 20,
-                    runSpacing: 12,
-                    children: socialLinks,
-                  ),
-                ],
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  brand,
-                  Flexible(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: tagline,
-                    ),
-                  ),
-                  Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.end,
+        return SectionWrap(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(0, 26, 0, 32),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppColors.line)),
+            ),
+            child: mobile
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      copyright,
-                      const SizedBox(height: 12),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [brand, copyright],
+                      ),
+                      const SizedBox(height: 16),
+                      tagline,
+                      const SizedBox(height: 18),
                       Wrap(
-                        spacing: 20,
-                        runSpacing: 8,
+                        spacing: 12,
+                        runSpacing: 10,
                         children: socialLinks,
                       ),
                     ],
+                  )
+                : Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      brand,
+                      Flexible(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          child: tagline,
+                        ),
+                      ),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          copyright,
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 8,
+                            children: socialLinks,
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-              ),
-      ),
-    );
+          ),
+        );
       },
     );
   }
@@ -104,16 +118,20 @@ class SiteFooter extends StatelessWidget {
 class _SocialLink extends StatelessWidget {
   final IconData icon;
   final String label;
-  final String url;
+  final VoidCallback onTap;
 
-  const _SocialLink({required this.icon, required this.label, required this.url});
+  const _SocialLink({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        onTap: () => openUrl(url),
+        onTap: onTap,
         behavior: HitTestBehavior.opaque,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -126,10 +144,10 @@ class _SocialLink extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(icon, size: 13, color: AppColors.cyan),
-              const SizedBox(width: 8),
+              const SizedBox(width: 7),
               Text(
                 label,
-                style: AppText.body(size: 11, color: AppColors.text),
+                style: AppText.body(size: 11.5, color: AppColors.text),
               ),
             ],
           ),

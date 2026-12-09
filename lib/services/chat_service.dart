@@ -6,8 +6,10 @@ import 'package:http/http.dart' as http;
 import '../config.dart';
 
 class ChatException implements Exception {
-  ChatException(this.message);
+  ChatException(this.message, {this.code});
   final String message;
+  final String? code;
+
   @override
   String toString() => message;
 }
@@ -40,11 +42,17 @@ class ChatService {
       }
 
       if (response.statusCode != 200) {
-        final detail = (data is Map) ? data['detail'] : null;
+        final errorMsg = (data is Map)
+            ? (data['error'] ?? data['detail'])
+            : null;
+        final code = (data is Map && data['code'] is String)
+            ? data['code'] as String
+            : null;
         throw ChatException(
-          detail is String
-              ? detail
+          errorMsg is String
+              ? errorMsg
               : 'The assistant could not respond. Please try again.',
+          code: code,
         );
       }
 

@@ -11,7 +11,7 @@ Training and certificates:
 - Google Cloud: Introduction to Dart.
 - Coursera: Build a Full Website using WordPress.
 - Professional certificates include the IBM iOS and Android Mobile App Developer Professional Certificate and the listed EC-Council, Google, Google Cloud, and Coursera course certificates.
-- Certificate verification links and course links are available through the Education page.
+- Certificate verification links and course links are available through the Certificates tab.
 
 Skills and technologies:
 - Programming: Python, Dart.
@@ -34,10 +34,9 @@ LinkedIn: https://linkedin.com/in/ikram-yasin-7b5965363
 
 Contact options:
 - The website has a Contact tab.
-- The Contact tab contains a "Send an email" button that opens the visitor's email application with a prepared email to Ikram.
-- The Contact tab contains a "Connect on LinkedIn" button for contacting Ikram through LinkedIn.
-- Do not claim that direct email or Gmail contact details are unavailable when the website provides the "Send an email" button.
-- If asked how to email or contact Ikram, tell the visitor to open the Contact tab and use "Send an email".
+- The Contact tab contains a direct message form that sends inquiries straight to Ikram's portfolio inbox.
+- The Contact tab also provides Email, GitHub, and LinkedIn contact cards.
+- If asked how to email or contact Ikram, tell the visitor to open the Contact tab and submit the message form or use his listed contact links.
 
 Important accuracy notes:
 - Do not invent employment history, years of experience, grades, awards, certifications, project metrics, or proficiency levels.

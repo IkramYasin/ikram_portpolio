@@ -1,4 +1,3 @@
-import 'package:ikram_portpolio/widgets/add_project_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -24,22 +23,36 @@ class _ProjectsSectionState extends State<ProjectsSection> {
     final small = R.isSmall(context);
     return Consumer<PortfolioStore>(
       builder: (context, store, child) {
-        final projects = store.portfolioData.projects.where((p) {
+        final allProjects = store.portfolioData.projects;
+
+        final dynamicTags = <String>{
+          'All',
+          for (final p in allProjects)
+            for (final tag in p.tags)
+              if (tag.trim().isNotEmpty) tag.trim(),
+        };
+        final filters = dynamicTags.toList();
+        if (!filters.contains(_selectedFilter)) {
+          _selectedFilter = 'All';
+        }
+
+        final projects = allProjects.where((p) {
           if (_selectedFilter == 'All') return true;
-          return p.tags.contains(_selectedFilter);
+          return p.tags.any(
+            (t) => t.trim().toLowerCase() == _selectedFilter.toLowerCase(),
+          );
         }).toList();
+
         final count = Text(
           '${projects.length.toString().padLeft(2, '0')} PROJECTS',
-          style: AppText.body(size: 10, color: AppColors.muted, letterSpacing: 1.5),
+          style: AppText.mono(size: 11, color: AppColors.muted),
         );
         const heading = SectionHeading(
           label: '03 / SELECTED WORK',
           title: 'Projects that bring ideas',
           accent: 'to life.',
-          subtitle: 'A selection of university, personal and learning projects.',
+          subtitle: 'A selection of university, personal, and learning projects.',
         );
-
-        final filters = ['All', 'AI & Security', 'Mobile', 'Web', 'IoT'];
 
         return SectionBlock(
           child: Column(
@@ -62,47 +75,43 @@ class _ProjectsSectionState extends State<ProjectsSection> {
                   ],
                 ),
               const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
                 children: [
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      for (final filter in filters)
-                        _FilterChip(
-                          label: filter,
-                          isSelected: _selectedFilter == filter,
-                          onTap: () => setState(() => _selectedFilter = filter),
-                        ),
-                    ],
-                  ),
-                  AppButton(
-                    label: 'Add Project',
-                    onTap: () async {
-                      if (!context.mounted) return;
-                      final newProject = await showDialog<Project>(
-                        context: context,
-                        builder: (context) => const AddProjectDialog(),
-                      );
-                      if (newProject != null) {
-                        if (!context.mounted) return;
-                        final store = context.read<PortfolioStore>();
-                        store.addProject(newProject);
-                      }
-                    },
-                  ),
+                  for (final filter in filters)
+                    _FilterChip(
+                      label: filter,
+                      isSelected: _selectedFilter == filter,
+                      onTap: () => setState(() => _selectedFilter = filter),
+                    ),
                 ],
               ),
-              const SizedBox(height: 35),
-              ResponsiveGrid(
-                columns: R.gridColumns(context),
-                gap: 18,
-                children: [
-                  for (var i = 0; i < projects.length; i++)
-                    _ProjectCard(project: projects[i], index: i, onNav: widget.onNav),
-                ],
-              ),
+              const SizedBox(height: 32),
+              if (projects.isEmpty)
+                EmptyStateCard(
+                  icon: Icons.folder_off_outlined,
+                  title: _selectedFilter == 'All'
+                      ? 'No projects added yet'
+                      : 'No "$_selectedFilter" projects',
+                  subtitle: _selectedFilter == 'All'
+                      ? 'Projects added in the admin dashboard will be showcased here.'
+                      : 'Try switching back to "All" to view every project.',
+                  actionLabel:
+                      _selectedFilter == 'All' ? null : 'Show All Projects',
+                  onAction: _selectedFilter == 'All'
+                      ? null
+                      : () => setState(() => _selectedFilter = 'All'),
+                )
+              else
+                ResponsiveGrid(
+                  columns: R.gridColumns(context),
+                  gap: 18,
+                  children: [
+                    for (var i = 0; i < projects.length; i++)
+                      _ProjectCard(project: projects[i], index: i),
+                  ],
+                ),
             ],
           ),
         );
@@ -116,7 +125,11 @@ class _FilterChip extends StatefulWidget {
   final bool isSelected;
   final VoidCallback onTap;
 
-  const _FilterChip({required this.label, required this.isSelected, required this.onTap});
+  const _FilterChip({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
 
   @override
   State<_FilterChip> createState() => _FilterChipState();
@@ -136,10 +149,10 @@ class _FilterChipState extends State<_FilterChip> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: widget.isSelected ? AppColors.cyan.withOpacity(0.1) : AppColors.surface,
+            color: widget.isSelected ? AppColors.cyan.o(.1) : AppColors.surface,
             border: Border.all(
               color: isHighlighted ? AppColors.cyan : AppColors.line,
             ),
@@ -148,7 +161,7 @@ class _FilterChipState extends State<_FilterChip> {
           child: Text(
             widget.label,
             style: AppText.body(
-              size: 11,
+              size: 12,
               color: isHighlighted ? AppColors.cyan : AppColors.muted,
               weight: FontWeight.w600,
             ),
@@ -162,133 +175,134 @@ class _FilterChipState extends State<_FilterChip> {
 class _ProjectCard extends StatelessWidget {
   final Project project;
   final int index;
-  final void Function(int index) onNav;
 
   const _ProjectCard({
     required this.project,
     required this.index,
-    required this.onNav,
   });
+
+  IconData _iconForProject() {
+    final joined =
+        '${project.tags.join(' ')} ${project.name}'.toLowerCase();
+    if (joined.contains('security') || joined.contains('ai')) {
+      return Icons.shield_outlined;
+    }
+    if (joined.contains('mobile') || joined.contains('flutter')) {
+      return Icons.smartphone_outlined;
+    }
+    if (joined.contains('web')) {
+      return Icons.public;
+    }
+    return Icons.terminal_outlined;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final hasLink = project.url.isNotEmpty;
-    final small = R.isSmall(context);
-
-    // Assign a project image based on index (placeholder from unsplash)
-    final imageUrl = _getProjectImageUrl(index);
+    final hasLink = project.url.trim().isNotEmpty;
+    final isGithub = project.url.toLowerCase().contains('github.com');
 
     return HoverCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Project image
-          ClipRRect(
-            borderRadius: BorderRadius.circular(13),
-            child: Image.network(
-              imageUrl,
-              width: double.infinity,
-              height: small ? 160 : 200,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  width: double.infinity,
-                  height: small ? 160 : 200,
-                  color: AppColors.surface,
-                  child: const Icon(
-                    Icons.code,
-                    size: 48,
-                    color: AppColors.muted,
-                  ),
-                );
-              },
-              loadingBuilder: (context, child, loadingProgress) {
-                if (loadingProgress == null) return child;
-                return Container(
-                  width: double.infinity,
-                  height: small ? 160 : 200,
-                  color: AppColors.surface,
-                  child: const Center(
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.cyan),
-                    ),
-                  ),
-                );
-              },
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+            decoration: const BoxDecoration(
+              color: AppColors.bg,
+              border: Border(bottom: BorderSide(color: AppColors.line)),
             ),
-          ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  project.name,
-                  style: AppText.display(size: 17, weight: FontWeight.w700),
-                ),
-                const SizedBox(height: 8),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 60),
-                  child: Text(
-                    project.description,
-                    style: AppText.body(
-                      size: 11.5,
-                      color: AppColors.muted,
-                      height: 1.5,
-                    ),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AppColors.cyan.o(.1),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.cyan.o(.25)),
+                  ),
+                  child: Icon(
+                    _iconForProject(),
+                    size: 20,
+                    color: AppColors.cyan,
                   ),
                 ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (hasLink)
-                      _ActionButton(
-                        label: 'GitHub',
-                        onTap: () => openUrl(project.url),
-                        primary: false,
-                      ),
-                    _ActionButton(
-                      label: 'Live Demo',
-                      onTap: () => openUrl(project.url),
-                      primary: true,
-                    ),
-                  ],
+                Text(
+                  'PRJ-${(index + 1).toString().padLeft(2, '0')}',
+                  style: AppText.mono(size: 11, color: AppColors.muted),
                 ),
               ],
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    project.name,
+                    style: AppText.display(size: 18, weight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    project.description,
+                    style: AppText.body(
+                      size: 13,
+                      color: AppColors.muted,
+                      height: 1.55,
+                    ),
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (project.tags.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final tag in project.tags) TagChip(tag),
+                      ],
+                    ),
+                  ],
+                  const Spacer(),
+                  const SizedBox(height: 18),
+                  if (hasLink)
+                    _ActionButton(
+                      label: isGithub ? 'View on GitHub' : 'Open Project',
+                      onTap: () => openUrl(project.url),
+                    )
+                  else
+                    Row(
+                      children: [
+                        const StatusDot(size: 6, color: AppColors.cyan),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Concept / In Development',
+                          style: AppText.body(
+                            size: 11.5,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
-
-  String _getProjectImageUrl(int index) {
-    // Use different unsplash images based on project index
-    const ids = [
-      '9962669381', // Makran Cars
-      '8826917397', // Sehat Balochistan
-      '8571779781', // ThreatLens
-    ];
-    final id = ids[index % ids.length];
-    return 'https://images.unsplash.com/photo-$id?w=600&h=300&fit=crop';
-  }
 }
 
 class _ActionButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
-  final bool primary;
 
   const _ActionButton({
     required this.label,
     required this.onTap,
-    this.primary = true,
   });
 
   @override
@@ -298,16 +312,12 @@ class _ActionButton extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         behavior: HitTestBehavior.opaque,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          transform: Matrix4.translationValues(0, 0, 0),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: primary ? AppColors.cyan : null,
+            color: AppColors.cyan.o(.1),
             borderRadius: BorderRadius.circular(8),
-            border: primary
-                ? null
-                : Border.all(color: AppColors.line),
+            border: Border.all(color: AppColors.cyan.o(.35)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -315,15 +325,16 @@ class _ActionButton extends StatelessWidget {
               Text(
                 label,
                 style: AppText.body(
-                  size: 11,
-                  weight: FontWeight.w700,
-                  color: primary ? const Color(0xFF04111C) : AppColors.text,
+                  size: 12,
+                  weight: FontWeight.w600,
+                  color: AppColors.cyan,
                 ),
               ),
               const SizedBox(width: 6),
               const Icon(
                 Icons.north_east,
-                size: 10,
+                size: 13,
+                color: AppColors.cyan,
               ),
             ],
           ),

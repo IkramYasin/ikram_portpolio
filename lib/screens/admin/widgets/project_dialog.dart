@@ -11,46 +11,94 @@ class ProjectDialog extends StatefulWidget {
 }
 
 class _ProjectDialogState extends State<ProjectDialog> {
-  late TextEditingController _nameController;
-  late TextEditingController _descriptionController;
-  late TextEditingController _urlController;
-  late TextEditingController _tagsController;
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _descriptionController;
+  late final TextEditingController _urlController;
+  late final TextEditingController _tagsController;
 
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.project?.name ?? '');
-    _descriptionController = TextEditingController(text: widget.project?.description ?? '');
+    _descriptionController =
+        TextEditingController(text: widget.project?.description ?? '');
     _urlController = TextEditingController(text: widget.project?.url ?? '');
-    _tagsController = TextEditingController(text: widget.project?.tags.join(', ') ?? '');
+    _tagsController =
+        TextEditingController(text: widget.project?.tags.join(', ') ?? '');
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _descriptionController.dispose();
+    _urlController.dispose();
+    _tagsController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.project == null ? 'Add Project' : 'Edit Project'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _nameController,
-              decoration: const InputDecoration(labelText: 'Name'),
+      content: SizedBox(
+        width: 460,
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Project Name',
+                    hintText: 'e.g. ThreatLens',
+                  ),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _descriptionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Description',
+                    hintText: 'What it solves and technologies used',
+                  ),
+                  maxLines: 3,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Description is required'
+                      : null,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _urlController,
+                  decoration: const InputDecoration(
+                    labelText: 'Repository or Live URL (optional)',
+                    hintText: 'https://github.com/...',
+                  ),
+                  validator: (v) {
+                    final trimmed = v?.trim() ?? '';
+                    if (trimmed.isEmpty) return null;
+                    final uri = Uri.tryParse(trimmed);
+                    if (uri == null ||
+                        (uri.scheme != 'http' && uri.scheme != 'https')) {
+                      return 'Enter a valid http/https URL';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _tagsController,
+                  decoration: const InputDecoration(
+                    labelText: 'Category Tags (comma-separated)',
+                    hintText: 'Mobile, Web, AI & Security',
+                  ),
+                ),
+              ],
             ),
-            TextField(
-              controller: _descriptionController,
-              decoration: const InputDecoration(labelText: 'Description'),
-              maxLines: 3,
-            ),
-            TextField(
-              controller: _urlController,
-              decoration: const InputDecoration(labelText: 'URL'),
-            ),
-            TextField(
-              controller: _tagsController,
-              decoration: const InputDecoration(labelText: 'Tags (comma-separated)'),
-            ),
-          ],
+          ),
         ),
       ),
       actions: [
@@ -60,13 +108,20 @@ class _ProjectDialogState extends State<ProjectDialog> {
         ),
         ElevatedButton(
           onPressed: () {
-            final project = Project(
-              name: _nameController.text,
-              description: _descriptionController.text,
-              url: _urlController.text,
-              tags: _tagsController.text.split(',').map((e) => e.trim()).toList(),
+            if (!_formKey.currentState!.validate()) return;
+            final tags = _tagsController.text
+                .split(',')
+                .map((e) => e.trim())
+                .where((e) => e.isNotEmpty)
+                .toList();
+            Navigator.of(context).pop(
+              Project(
+                name: _nameController.text.trim(),
+                description: _descriptionController.text.trim(),
+                url: _urlController.text.trim(),
+                tags: tags,
+              ),
             );
-            Navigator.of(context).pop(project);
           },
           child: const Text('Save'),
         ),

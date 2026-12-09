@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/app_theme.dart';
 
-/// Responsive helpers (same breakpoints as the original CSS: 900 / 700 / 480).
+/// Responsive helpers (breakpoints: 900 / 700 / 480).
 class R {
   R._();
 
@@ -19,15 +19,26 @@ class R {
   static double headerHeight(BuildContext c) => isMobile(c) ? 70 : 82;
 }
 
-Future<void> openUrl(String url) async {
-  final uri = Uri.parse(url);
-  await launchUrl(
-    uri,
-    webOnlyWindowName: url.startsWith('mailto:') ? '_self' : '_blank',
-  );
+Future<bool> openUrl(String rawUrl) async {
+  final trimmed = rawUrl.trim();
+  if (trimmed.isEmpty) return false;
+  final uri = Uri.tryParse(trimmed);
+  if (uri == null) return false;
+  final scheme = uri.scheme.toLowerCase();
+  if (scheme != 'https' && scheme != 'http' && scheme != 'mailto') {
+    return false;
+  }
+  try {
+    return await launchUrl(
+      uri,
+      webOnlyWindowName: scheme == 'mailto' ? '_self' : '_blank',
+    );
+  } catch (_) {
+    return false;
+  }
 }
 
-/// Centers content and limits its width, like `.section-wrap`.
+/// Centers content and limits its width.
 class SectionWrap extends StatelessWidget {
   const SectionWrap({super.key, required this.child, this.maxWidth = 1120});
 
@@ -48,9 +59,9 @@ class SectionWrap extends StatelessWidget {
   }
 }
 
-/// A wrapped section with the vertical spacing of `.section-block`.
+/// A wrapped section with consistent vertical spacing.
 class SectionBlock extends StatelessWidget {
-  const SectionBlock({super.key, required this.child, this.bottom = 20});
+  const SectionBlock({super.key, required this.child, this.bottom = 24});
 
   final Widget child;
   final double bottom;
@@ -60,7 +71,7 @@ class SectionBlock extends StatelessWidget {
     return SectionWrap(
       child: Padding(
         padding: EdgeInsets.only(
-          top: R.isMobile(context) ? 70 : 95,
+          top: R.isMobile(context) ? 56 : 80,
           bottom: bottom,
         ),
         child: child,
@@ -69,35 +80,39 @@ class SectionBlock extends StatelessWidget {
   }
 }
 
-BoxDecoration panelDecoration({Color? border}) {
+BoxDecoration panelDecoration({Color? border, Color? fill}) {
   return BoxDecoration(
-    gradient: const LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [AppColors.panelA, AppColors.panelB],
-    ),
+    color: fill ?? AppColors.surface,
     border: Border.all(color: border ?? AppColors.line),
-    borderRadius: BorderRadius.circular(13),
+    borderRadius: BorderRadius.circular(12),
   );
 }
 
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.padding = EdgeInsets.zero});
+  const Panel({
+    super.key,
+    required this.child,
+    this.padding = EdgeInsets.zero,
+    this.border,
+    this.fill,
+  });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final Color? border;
+  final Color? fill;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: padding,
-      decoration: panelDecoration(),
+      decoration: panelDecoration(border: border, fill: fill),
       child: child,
     );
   }
 }
 
-/// Panel that lifts and gets a cyan border on hover.
+/// Card that lifts slightly and highlights its 1px border on hover.
 class HoverCard extends StatefulWidget {
   const HoverCard({super.key, required this.child});
 
@@ -116,14 +131,182 @@ class _HoverCardState extends State<HoverCard> {
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        transform: Matrix4.translationValues(0, _hover ? -4 : 0, 0),
+        duration: const Duration(milliseconds: 180),
+        transform: Matrix4.translationValues(0, _hover ? -3 : 0, 0),
         clipBehavior: Clip.antiAlias,
         decoration: panelDecoration(
-          border: _hover ? AppColors.cyan.o(.4) : AppColors.line,
+          border: _hover ? AppColors.cyan.o(.45) : AppColors.line,
+          fill: _hover ? AppColors.surfaceElevated : AppColors.surface,
         ),
         child: widget.child,
       ),
+    );
+  }
+}
+
+/// Clean error alert banner for inline state feedback.
+class ErrorBanner extends StatelessWidget {
+  const ErrorBanner({
+    super.key,
+    required this.message,
+    this.onRetry,
+    this.onDismiss,
+  });
+
+  final String message;
+  final VoidCallback? onRetry;
+  final VoidCallback? onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.danger.o(.1),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.danger.o(.35)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, size: 18, color: AppColors.danger),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              message,
+              style: AppText.body(
+                size: 13,
+                color: const Color(0xFFFCA5A5),
+              ),
+            ),
+          ),
+          if (onRetry != null) ...[
+            const SizedBox(width: 8),
+            TextButton(
+              onPressed: onRetry,
+              child: const Text('Retry'),
+            ),
+          ],
+          if (onDismiss != null)
+            IconButton(
+              tooltip: 'Dismiss',
+              onPressed: onDismiss,
+              icon: const Icon(Icons.close, size: 16, color: AppColors.muted),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Empty state card shown when a list or filter returns zero items.
+class EmptyStateCard extends StatelessWidget {
+  const EmptyStateCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Panel(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.cyan.o(.08),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.cyan.o(.2)),
+                ),
+                child: Icon(icon, size: 24, color: AppColors.cyan),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                title,
+                style: AppText.display(size: 16, weight: FontWeight.w600),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                subtitle,
+                style: AppText.body(size: 13, color: AppColors.muted),
+                textAlign: TextAlign.center,
+              ),
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: 18),
+                OutlinedButton(
+                  onPressed: onAction,
+                  child: Text(actionLabel!),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Subtle animated loading skeleton placeholder.
+class SkeletonBox extends StatefulWidget {
+  const SkeletonBox({
+    super.key,
+    this.width = double.infinity,
+    required this.height,
+    this.radius = 8,
+  });
+
+  final double width;
+  final double height;
+  final double radius;
+
+  @override
+  State<SkeletonBox> createState() => _SkeletonBoxState();
+}
+
+class _SkeletonBoxState extends State<SkeletonBox>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final alpha = 0.35 + (_controller.value * 0.35);
+        return Container(
+          width: widget.width,
+          height: widget.height,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceElevated.o(alpha),
+            borderRadius: BorderRadius.circular(widget.radius),
+            border: Border.all(color: AppColors.line),
+          ),
+        );
+      },
     );
   }
 }
@@ -134,7 +317,7 @@ class ResponsiveGrid extends StatelessWidget {
     super.key,
     required this.children,
     required this.columns,
-    this.gap = 14,
+    this.gap = 18,
   });
 
   final List<Widget> children;
@@ -143,11 +326,13 @@ class ResponsiveGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final safeColumns = math.max(1, columns);
     final rows = <Widget>[];
-    for (var i = 0; i < children.length; i += columns) {
-      final slice = children.sublist(i, math.min(i + columns, children.length));
+    for (var i = 0; i < children.length; i += safeColumns) {
+      final slice =
+          children.sublist(i, math.min(i + safeColumns, children.length));
       final cells = <Widget>[];
-      for (var j = 0; j < columns; j++) {
+      for (var j = 0; j < safeColumns; j++) {
         if (j > 0) cells.add(SizedBox(width: gap));
         cells.add(
           Expanded(
@@ -205,26 +390,24 @@ class SectionHeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = (R.width(context) * 0.04).clamp(30.0, 43.0).toDouble();
+    final size = (R.width(context) * 0.04).clamp(28.0, 42.0).toDouble();
     final style = AppText.display(
       size: size,
       weight: FontWeight.w600,
       height: 1.2,
-      letterSpacing: -size * 0.042,
+      letterSpacing: -size * 0.04,
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: AppText.body(
-            size: 10,
-            weight: FontWeight.w700,
+          style: AppText.mono(
+            size: 11,
             color: AppColors.cyan,
-            letterSpacing: 2,
           ),
         ),
-        const SizedBox(height: 13),
+        const SizedBox(height: 12),
         Text.rich(
           TextSpan(
             children: [
@@ -291,7 +474,7 @@ class _LoopState extends State<Loop> with SingleTickerProviderStateMixin {
 }
 
 class TagChip extends StatelessWidget {
-  const TagChip(this.label, {super.key, this.size = 10});
+  const TagChip(this.label, {super.key, this.size = 11});
 
   final String label;
   final double size;
@@ -299,10 +482,10 @@ class TagChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0x05FFFFFF),
-        borderRadius: BorderRadius.circular(5),
+        color: AppColors.bg,
+        borderRadius: BorderRadius.circular(6),
         border: Border.all(color: AppColors.line),
       ),
       child: Text(
@@ -314,9 +497,10 @@ class TagChip extends StatelessWidget {
 }
 
 class StatusDot extends StatelessWidget {
-  const StatusDot({super.key, this.size = 7});
+  const StatusDot({super.key, this.size = 7, this.color = AppColors.green});
 
   final double size;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -324,9 +508,9 @@ class StatusDot extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: AppColors.green,
+        color: color,
         shape: BoxShape.circle,
-        boxShadow: [BoxShadow(color: AppColors.green.o(.65), blurRadius: 10)],
+        boxShadow: [BoxShadow(color: color.o(.6), blurRadius: 8)],
       ),
     );
   }
@@ -361,7 +545,7 @@ class Brand extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.cyan.o(.08),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.cyan.o(.55)),
+                border: Border.all(color: AppColors.cyan.o(.45)),
               ),
               child: Text(
                 'IY',
@@ -405,7 +589,7 @@ class HoverLink extends StatefulWidget {
     this.color = AppColors.muted,
     this.hoverColor = AppColors.cyan,
     this.arrow = true,
-    this.weight = FontWeight.w400,
+    this.weight = FontWeight.w500,
   });
 
   final String label;
@@ -488,21 +672,21 @@ class _AppButtonState extends State<AppButton> {
       child: GestureDetector(
         onTap: widget.onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          transform: Matrix4.translationValues(0, _hover ? -3 : 0, 0),
-          padding: const EdgeInsets.symmetric(horizontal: 19, vertical: 13),
+          duration: const Duration(milliseconds: 180),
+          transform: Matrix4.translationValues(0, _hover ? -2 : 0, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           decoration: BoxDecoration(
-            color: widget.primary ? AppColors.cyan : null,
-            borderRadius: BorderRadius.circular(8),
+            color: widget.primary ? AppColors.cyan : AppColors.surface,
+            borderRadius: BorderRadius.circular(9),
             border: widget.primary
                 ? null
                 : Border.all(color: _hover ? AppColors.cyan : AppColors.line),
             boxShadow: widget.primary
                 ? [
                     BoxShadow(
-                      color: AppColors.cyan.o(.15),
-                      blurRadius: 30,
-                      offset: const Offset(0, 8),
+                      color: AppColors.cyan.o(_hover ? .24 : .12),
+                      blurRadius: 24,
+                      offset: const Offset(0, 6),
                     ),
                   ]
                 : null,
@@ -524,7 +708,7 @@ class _AppButtonState extends State<AppButton> {
                 ),
               ),
               if (widget.arrow) ...[
-                const SizedBox(width: 14),
+                const SizedBox(width: 10),
                 Icon(Icons.north_east, size: 14, color: fg),
               ],
             ],

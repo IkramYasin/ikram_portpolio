@@ -11,44 +11,97 @@ class CertificateDialog extends StatefulWidget {
 }
 
 class _CertificateDialogState extends State<CertificateDialog> {
-  late TextEditingController _nameController;
-  late TextEditingController _institutionController;
-  late TextEditingController _yearController;
-  late TextEditingController _urlController;
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _nameController;
+  late final TextEditingController _institutionController;
+  late final TextEditingController _yearController;
+  late final TextEditingController _urlController;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.certificate?.name ?? '');
-    _institutionController = TextEditingController(text: widget.certificate?.institution ?? '');
-    _yearController = TextEditingController(text: widget.certificate?.year ?? '');
+    _nameController =
+        TextEditingController(text: widget.certificate?.name ?? '');
+    _institutionController =
+        TextEditingController(text: widget.certificate?.institution ?? '');
+    _yearController =
+        TextEditingController(text: widget.certificate?.year ?? '');
     _urlController = TextEditingController(text: widget.certificate?.url ?? '');
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _institutionController.dispose();
+    _yearController.dispose();
+    _urlController.dispose();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.certificate == null ? 'Add Certificate' : 'Edit Certificate'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _nameController,
-            decoration: const InputDecoration(labelText: 'Name'),
+      title: Text(
+        widget.certificate == null ? 'Add Certificate' : 'Edit Certificate',
+      ),
+      content: SizedBox(
+        width: 460,
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  controller: _nameController,
+                  decoration: const InputDecoration(
+                    labelText: 'Certificate Title',
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Title is required'
+                      : null,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _institutionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Issuing Organization',
+                    hintText: 'e.g. IBM, Google, Coursera',
+                  ),
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Issuer is required'
+                      : null,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _yearController,
+                  decoration: const InputDecoration(
+                    labelText: 'Year (optional)',
+                    hintText: 'e.g. 2024',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _urlController,
+                  decoration: const InputDecoration(
+                    labelText: 'Verification URL (optional)',
+                    hintText: 'https://www.coursera.org/...',
+                  ),
+                  validator: (v) {
+                    final trimmed = v?.trim() ?? '';
+                    if (trimmed.isEmpty) return null;
+                    final uri = Uri.tryParse(trimmed);
+                    if (uri == null ||
+                        (uri.scheme != 'http' && uri.scheme != 'https')) {
+                      return 'Enter a valid http/https URL';
+                    }
+                    return null;
+                  },
+                ),
+              ],
+            ),
           ),
-          TextField(
-            controller: _institutionController,
-            decoration: const InputDecoration(labelText: 'Institution'),
-          ),
-          TextField(
-            controller: _yearController,
-            decoration: const InputDecoration(labelText: 'Year'),
-          ),
-          TextField(
-            controller: _urlController,
-            decoration: const InputDecoration(labelText: 'URL'),
-          ),
-        ],
+        ),
       ),
       actions: [
         TextButton(
@@ -57,13 +110,16 @@ class _CertificateDialogState extends State<CertificateDialog> {
         ),
         ElevatedButton(
           onPressed: () {
-            final certificate = Certificate(
-              name: _nameController.text,
-              institution: _institutionController.text,
-              year: _yearController.text,
-              url: _urlController.text,
+            if (!_formKey.currentState!.validate()) return;
+            final yr = _yearController.text.trim();
+            Navigator.of(context).pop(
+              Certificate(
+                name: _nameController.text.trim(),
+                institution: _institutionController.text.trim(),
+                year: yr.isEmpty ? null : yr,
+                url: _urlController.text.trim(),
+              ),
             );
-            Navigator.of(context).pop(certificate);
           },
           child: const Text('Save'),
         ),

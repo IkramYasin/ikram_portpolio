@@ -1,4 +1,3 @@
-import 'package:ikram_portpolio/widgets/add_skill_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -16,9 +15,8 @@ class SkillsSection extends StatelessWidget {
       child: Consumer<PortfolioStore>(
         builder: (context, store, child) {
           final skills = store.portfolioData.skills;
-
-          // Group skills into categories
           final categories = _groupSkills(skills);
+          final columns = R.isMobile(context) ? 1 : 2;
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -27,19 +25,30 @@ class SkillsSection extends StatelessWidget {
                 label: '02 / TOOLKIT',
                 title: 'Technologies I',
                 accent: 'work with.',
-                subtitle: 'A growing toolkit for designing, developing and improving digital products.',
+                subtitle:
+                    'A growing toolkit for designing, developing, and shipping practical digital products.',
               ),
-              const SizedBox(height: 35),
-              ...categories.map((cat) => _CategoryCard(
-                title: cat.title,
-                icon: cat.icon,
-                skills: cat.skills,
-              )),
-              const SizedBox(height: 20),
-              Text(
-                'Skill list is editable. Add proficiency levels only when you can confidently support them with practical work.',
-                style: AppText.body(size: 12, color: AppColors.muted),
-              ),
+              const SizedBox(height: 32),
+              if (categories.isEmpty)
+                const EmptyStateCard(
+                  icon: Icons.build_circle_outlined,
+                  title: 'No skills listed yet',
+                  subtitle:
+                      'Technical skills added in the portfolio admin will appear here.',
+                )
+              else
+                ResponsiveGrid(
+                  columns: columns,
+                  gap: 18,
+                  children: [
+                    for (final cat in categories)
+                      _CategoryCard(
+                        title: cat.title,
+                        icon: cat.icon,
+                        skills: cat.skills,
+                      ),
+                  ],
+                ),
             ],
           );
         },
@@ -56,13 +65,30 @@ class SkillsSection extends StatelessWidget {
 
     for (final s in skills) {
       final name = s.name.toLowerCase();
-      if (name.contains('flutter') || name.contains('dart') || name.contains('android') || name.contains('ios')) {
+      if (name.contains('flutter') ||
+          name.contains('dart') ||
+          name.contains('android') ||
+          name.contains('ios')) {
         mobile.add(s);
-      } else if (name.contains('python') || name.contains('java') || name.contains('c++') || name.contains('kotlin') || name.contains('swift')) {
+      } else if (name.contains('python') ||
+          name.contains('java') ||
+          name.contains('c++') ||
+          name.contains('kotlin') ||
+          name.contains('swift')) {
         programming.add(s);
-      } else if (name.contains('html') || name.contains('css') || name.contains('javascript') || name.contains('react') || name.contains('vue')) {
+      } else if (name.contains('html') ||
+          name.contains('css') ||
+          name.contains('javascript') ||
+          name.contains('typescript') ||
+          name.contains('react') ||
+          name.contains('vue')) {
         web.add(s);
-      } else if (name.contains('sql') || name.contains('postgres') || name.contains('supabase') || name.contains('mongodb') || name.contains('database')) {
+      } else if (name.contains('sql') ||
+          name.contains('postgres') ||
+          name.contains('supabase') ||
+          name.contains('firebase') ||
+          name.contains('mongodb') ||
+          name.contains('database')) {
         database.add(s);
       } else {
         other.add(s);
@@ -70,11 +96,11 @@ class SkillsSection extends StatelessWidget {
     }
 
     return [
-      _SkillCategory('Mobile Development', Icons.smartphone, mobile),
+      _SkillCategory('Mobile Development', Icons.smartphone_outlined, mobile),
       _SkillCategory('Programming', Icons.code, programming),
       _SkillCategory('Web Development', Icons.language, web),
-      _SkillCategory('Database Management', Icons.storage, database),
-      _SkillCategory('Other Interests', Icons.stars, other),
+      _SkillCategory('Databases & Backend', Icons.storage_outlined, database),
+      _SkillCategory('Tools & AI Interests', Icons.auto_awesome_outlined, other),
     ].where((cat) => cat.skills.isNotEmpty).toList();
   }
 }
@@ -92,14 +118,18 @@ class _CategoryCard extends StatelessWidget {
   final IconData icon;
   final List<Skill> skills;
 
-  const _CategoryCard({required this.title, required this.icon, required this.skills});
+  const _CategoryCard({
+    required this.title,
+    required this.icon,
+    required this.skills,
+  });
 
   @override
   Widget build(BuildContext context) {
     final small = R.isSmall(context);
     return HoverCard(
       child: Padding(
-        padding: EdgeInsets.all(small ? 18 : 24),
+        padding: EdgeInsets.all(small ? 20 : 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -117,63 +147,65 @@ class _CategoryCard extends StatelessWidget {
                 Expanded(
                   child: Text(
                     title,
-                    style: AppText.display(size: 18, weight: FontWeight.w700),
+                    style: AppText.display(size: 17, weight: FontWeight.w700),
                   ),
                 ),
-                AppButton(
-                  label: 'Add Skill',
-                  onTap: () async {
-                    if (!context.mounted) return;
-                    final newSkill = await showDialog<Skill>(
-                      context: context,
-                      builder: (context) => const AddSkillDialog(),
-                    );
-                    if (newSkill != null) {
-                      if (!context.mounted) return;
-                      final store = context.read<PortfolioStore>();
-                      store.addSkill(newSkill);
-                    }
-                  },
-                  primary: false,
+                Text(
+                  '${skills.length}',
+                  style: AppText.mono(size: 11, color: AppColors.muted),
                 ),
               ],
             ),
             const SizedBox(height: 20),
-            ...skills.map((skill) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        skill.name,
-                        style: AppText.body(size: 13, color: AppColors.text),
-                      ),
-                      Text(
-                        '${(skill.level * 100).toInt()}%',
-                        style: AppText.body(
-                          size: 11,
-                          color: AppColors.muted,
-                          weight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  LinearProgressIndicator(
-                    value: skill.level,
-                    backgroundColor: AppColors.cyan.o(.1),
-                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.cyan),
-                    minHeight: 5,
-                  ),
-                ],
+            for (var i = 0; i < skills.length; i++)
+              Padding(
+                padding: EdgeInsets.only(bottom: i == skills.length - 1 ? 0 : 14),
+                child: _SkillMeter(skill: skills[i]),
               ),
-            )),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SkillMeter extends StatelessWidget {
+  const _SkillMeter({required this.skill});
+
+  final Skill skill;
+
+  @override
+  Widget build(BuildContext context) {
+    final level = skill.level.clamp(0.0, 1.0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                skill.name,
+                style: AppText.body(size: 13, color: AppColors.text),
+              ),
+            ),
+            Text(
+              '${(level * 100).round()}%',
+              style: AppText.mono(size: 11, color: AppColors.muted),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(4),
+          child: LinearProgressIndicator(
+            value: level,
+            backgroundColor: AppColors.bg,
+            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.cyan),
+            minHeight: 5,
+          ),
+        ),
+      ],
     );
   }
 }
