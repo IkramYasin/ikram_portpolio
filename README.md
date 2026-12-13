@@ -64,13 +64,7 @@ Portfolio: ikramyasin.dev
 
 GitHub: @YOUR_GITHUB_USERNAME
 
-📄 License
-This project is licensed under the MIT License — see the LICENSE file for details.
 
+## 📄 License
 
----
-
-### Two Quick Steps After Updating:
-1. **Replace `YOUR_GITHUB_USERNAME`** in the clone URL and contact section with your actual GitHub handle.
-2. **Add a `LICENSE` file to your repo:** On GitHub, click **Add file → Create new file**, name it `LICENSE`, and GitHub will show a **"Choose a license template"** button on the right—select **MIT License** so the link in your README works properly.
-3. **Scrub Git History (Optional Security Tip):** Because your admin email and setup steps were previously committed, they remain visible in your repository's commit history even after you edit the README. If you want them completely gone from public view, consider squashing your history or rotating your admin password if it was ever referenced anywhere in the repo.
+This project is licensed under the **Apache-2.0 License** — see the [LICENSE](LICENSE) file for details.
