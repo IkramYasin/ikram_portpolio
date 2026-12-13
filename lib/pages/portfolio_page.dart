@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../services/portfolio_store.dart';
+import '../services/seo_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/about_section.dart';
 import '../widgets/certificates_section.dart';
@@ -19,19 +20,23 @@ import '../widgets/skills_section.dart';
 /// Section index order:
 /// 0 Home, 1 About, 2 Skills, 3 Projects, 4 Experience, 5 Certificates, 6 Contact.
 class PortfolioPage extends StatefulWidget {
-  const PortfolioPage({super.key});
+  const PortfolioPage({super.key, this.initialIndex = 0});
+
+  final int initialIndex;
 
   @override
   State<PortfolioPage> createState() => _PortfolioPageState();
 }
 
 class _PortfolioPageState extends State<PortfolioPage> {
-  final ValueNotifier<int> _active = ValueNotifier<int>(0);
+  late final ValueNotifier<int> _active;
+  PortfolioStore? _store;
   bool _menuOpen = false;
 
   @override
   void initState() {
     super.initState();
+    _active = ValueNotifier<int>(widget.initialIndex);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         context.read<PortfolioStore>().load();
@@ -40,7 +45,25 @@ class _PortfolioPageState extends State<PortfolioPage> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final store = context.read<PortfolioStore>();
+    if (identical(_store, store)) return;
+    _store?.removeListener(_refreshSeoMetadata);
+    _store = store;
+    store.addListener(_refreshSeoMetadata);
+    _refreshSeoMetadata();
+  }
+
+  void _refreshSeoMetadata() {
+    final store = _store;
+    if (store == null || store.isLoading) return;
+    updatePortfolioSeo(store.portfolioData);
+  }
+
+  @override
   void dispose() {
+    _store?.removeListener(_refreshSeoMetadata);
     _active.dispose();
     super.dispose();
   }
@@ -48,15 +71,18 @@ class _PortfolioPageState extends State<PortfolioPage> {
   void _goTo(int index) {
     if (index < 0 || index >= kNavLabels.length) return;
     if (_menuOpen) setState(() => _menuOpen = false);
-    if (_active.value != index) _active.value = index;
+    if (_active.value == index) return;
+    Navigator.of(context).pushNamed(_routeForIndex(index));
   }
+
+  String _routeForIndex(int index) => kNavRoutes[index];
 
   Widget _buildPage(int index) {
     return switch (index) {
       0 => HeroSection(onNav: _goTo),
-      1 => AboutSection(onNav: _goTo),
+      1 => const AboutSection(),
       2 => const SkillsSection(),
-      3 => ProjectsSection(onNav: _goTo),
+      3 => const ProjectsSection(),
       4 => const ExperienceSection(),
       5 => const CertificatesSection(),
       6 => const ContactSection(),
@@ -109,23 +135,27 @@ class _PortfolioPageState extends State<PortfolioPage> {
                         for (var i = 0; i < kNavLabels.length; i++)
                           SingleChildScrollView(
                             key: PageStorageKey<String>('portfolio-$i'),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (store.errorMessage != null)
-                                  SectionWrap(
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(top: 16),
-                                      child: ErrorBanner(
-                                        message: store.errorMessage!,
-                                        onRetry: () => store.load(force: true),
-                                        onDismiss: store.clearError,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 96),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  if (store.errorMessage != null)
+                                    SectionWrap(
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(top: 16),
+                                        child: ErrorBanner(
+                                          message: store.errorMessage!,
+                                          onRetry: () =>
+                                              store.load(force: true),
+                                          onDismiss: store.clearError,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                _buildPage(i),
-                                SiteFooter(onHome: () => _goTo(0)),
-                              ],
+                                  _buildPage(i),
+                                  SiteFooter(onHome: () => _goTo(0)),
+                                ],
+                              ),
                             ),
                           ),
                       ],
@@ -167,6 +197,7 @@ class _PortfolioLoadingSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final cols = R.gridColumns(context);
     return SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 96),
       child: SectionBlock(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

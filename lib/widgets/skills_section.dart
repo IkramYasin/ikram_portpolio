@@ -60,10 +60,28 @@ class SkillsSection extends StatelessWidget {
     final mobile = <Skill>[];
     final programming = <Skill>[];
     final web = <Skill>[];
-    final database = <Skill>[];
     final other = <Skill>[];
 
-    for (final s in skills) {
+    final gitEntries = skills.where(
+      (skill) =>
+          skill.name.trim().toLowerCase() == 'git' ||
+          skill.name.trim().toLowerCase() == 'github',
+    );
+    final normalizedSkills = skills
+        .where(
+          (skill) =>
+              skill.name.trim().toLowerCase() != 'git' &&
+              skill.name.trim().toLowerCase() != 'github',
+        )
+        .toList();
+    if (gitEntries.isNotEmpty) {
+      final level = gitEntries
+          .map((skill) => skill.level)
+          .reduce((a, b) => a > b ? a : b);
+      normalizedSkills.add(Skill(name: 'Git & GitHub', level: level));
+    }
+
+    for (final s in normalizedSkills) {
       final name = s.name.toLowerCase();
       if (name.contains('flutter') ||
           name.contains('dart') ||
@@ -81,15 +99,14 @@ class SkillsSection extends StatelessWidget {
           name.contains('javascript') ||
           name.contains('typescript') ||
           name.contains('react') ||
-          name.contains('vue')) {
-        web.add(s);
-      } else if (name.contains('sql') ||
+          name.contains('vue') ||
+          name.contains('sql') ||
           name.contains('postgres') ||
           name.contains('supabase') ||
           name.contains('firebase') ||
           name.contains('mongodb') ||
           name.contains('database')) {
-        database.add(s);
+        web.add(s);
       } else {
         other.add(s);
       }
@@ -98,9 +115,8 @@ class SkillsSection extends StatelessWidget {
     return [
       _SkillCategory('Mobile Development', Icons.smartphone_outlined, mobile),
       _SkillCategory('Programming', Icons.code, programming),
-      _SkillCategory('Web Development', Icons.language, web),
-      _SkillCategory('Databases & Backend', Icons.storage_outlined, database),
-      _SkillCategory('Tools & AI Interests', Icons.auto_awesome_outlined, other),
+      _SkillCategory('Web & Backend', Icons.language, web),
+      _SkillCategory('Data Science, AI & Tools', Icons.auto_awesome_outlined, other),
     ].where((cat) => cat.skills.isNotEmpty).toList();
   }
 }
@@ -159,7 +175,9 @@ class _CategoryCard extends StatelessWidget {
             const SizedBox(height: 20),
             for (var i = 0; i < skills.length; i++)
               Padding(
-                padding: EdgeInsets.only(bottom: i == skills.length - 1 ? 0 : 14),
+                padding: EdgeInsets.only(
+                  bottom: i == skills.length - 1 ? 0 : 14,
+                ),
                 child: _SkillMeter(skill: skills[i]),
               ),
           ],
@@ -177,11 +195,15 @@ class _SkillMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final level = skill.level.clamp(0.0, 1.0);
+    final tier = level >= .85
+        ? 'Core Stack'
+        : level >= .65
+            ? 'Proficient'
+            : 'Familiar';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
               child: Text(
@@ -189,21 +211,8 @@ class _SkillMeter extends StatelessWidget {
                 style: AppText.body(size: 13, color: AppColors.text),
               ),
             ),
-            Text(
-              '${(level * 100).round()}%',
-              style: AppText.mono(size: 11, color: AppColors.muted),
-            ),
+            TagChip(tier, size: 10),
           ],
-        ),
-        const SizedBox(height: 6),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: LinearProgressIndicator(
-            value: level,
-            backgroundColor: AppColors.bg,
-            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.cyan),
-            minHeight: 5,
-          ),
         ),
       ],
     );

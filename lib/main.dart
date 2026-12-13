@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
@@ -12,11 +14,23 @@ import 'screens/admin/login_screen.dart';
 import 'services/portfolio_store.dart';
 import 'theme/app_theme.dart';
 import 'widgets/common.dart';
+import 'widgets/site_header.dart';
 
 const String kAdminEmail = 'ikramyaseenbaloch64@gmail.com';
 
+String _routeForPath(String path) {
+  final normalized = path.length > 1 && path.endsWith('/')
+      ? path.substring(0, path.length - 1)
+      : path;
+  if (normalized == '/admin' || kNavRoutes.contains(normalized)) {
+    return normalized;
+  }
+  return '/';
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) usePathUrlStrategy();
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
@@ -32,37 +46,47 @@ class PortfolioApp extends StatelessWidget {
 
   final PortfolioStore? store;
 
-  String get _initialRoute {
-    final path = Uri.base.path;
-    if (path == '/admin' || path == '/admin/') return '/admin';
-    return '/';
-  }
-
   @override
   Widget build(BuildContext context) {
     final activeStore = store ?? PortfolioStore();
 
     return ChangeNotifierProvider<PortfolioStore>.value(
       value: activeStore,
-      child: MaterialApp(
-        title: 'Ikram Yasin | Developer Portfolio',
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        initialRoute: _initialRoute,
-        onGenerateRoute: (settings) {
-          final name = settings.name ?? '/';
-          if (name == '/admin' || name == '/admin/') {
-            return MaterialPageRoute<void>(
-              settings: const RouteSettings(name: '/admin'),
-              builder: (_) => const _AdminRouteGate(),
-            );
-          }
-          return MaterialPageRoute<void>(
-            settings: const RouteSettings(name: '/'),
-            builder: (_) => const PortfolioPage(),
+      child: Consumer<PortfolioStore>(
+        builder: (context, store, child) {
+          final about = store.portfolioData.about;
+          final name = about.name.trim();
+          final profession = about.profession.trim();
+          final title = name.isEmpty
+              ? 'Portfolio'
+              : '$name | ${profession.isEmpty ? 'Portfolio' : '$profession Portfolio'}';
+          return MaterialApp(
+            title: title,
+            debugShowCheckedModeBanner: false,
+            theme: buildTheme(),
+            initialRoute: _routeForPath(Uri.base.path),
+            onGenerateInitialRoutes: (initialRoute) => [
+              _generateRoute(RouteSettings(name: initialRoute)),
+            ],
+            onGenerateRoute: _generateRoute,
+            onUnknownRoute: _generateRoute,
           );
         },
       ),
+    );
+  }
+
+  Route<void> _generateRoute(RouteSettings settings) {
+    final name = _routeForPath(settings.name ?? '/');
+    if (name == '/admin') {
+      return MaterialPageRoute<void>(
+        settings: const RouteSettings(name: '/admin'),
+        builder: (_) => const _AdminRouteGate(),
+      );
+    }
+    return MaterialPageRoute<void>(
+      settings: RouteSettings(name: name),
+      builder: (_) => PortfolioPage(initialIndex: kNavRoutes.indexOf(name)),
     );
   }
 }

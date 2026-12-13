@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../models/portfolio_data.dart';
 import '../theme/app_theme.dart';
 
 /// Responsive helpers (breakpoints: 900 / 700 / 480).
@@ -36,6 +37,28 @@ Future<bool> openUrl(String rawUrl) async {
   } catch (_) {
     return false;
   }
+}
+
+String cleanProjectDescription(Project project) {
+  return project.description
+      .replaceFirst(RegExp(r'\s*Technologies:\s*.*$', caseSensitive: false), '')
+      .trim();
+}
+
+List<String> projectTechnologyTags(Project project) {
+  final legacyTechnologies = RegExp(
+    r'\bTechnologies:\s*([^.]+)',
+    caseSensitive: false,
+  ).firstMatch(project.description);
+  if (legacyTechnologies != null) {
+    return legacyTechnologies
+        .group(1)!
+        .split(RegExp(r',|\band\b', caseSensitive: false))
+        .map((technology) => technology.trim())
+        .where((technology) => technology.isNotEmpty)
+        .toList();
+  }
+  return project.tags;
 }
 
 /// Centers content and limits its width.
@@ -173,18 +196,12 @@ class ErrorBanner extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: AppText.body(
-                size: 13,
-                color: const Color(0xFFFCA5A5),
-              ),
+              style: AppText.body(size: 13, color: const Color(0xFFFCA5A5)),
             ),
           ),
           if (onRetry != null) ...[
             const SizedBox(width: 8),
-            TextButton(
-              onPressed: onRetry,
-              child: const Text('Retry'),
-            ),
+            TextButton(onPressed: onRetry, child: const Text('Retry')),
           ],
           if (onDismiss != null)
             IconButton(
@@ -248,10 +265,7 @@ class EmptyStateCard extends StatelessWidget {
               ),
               if (actionLabel != null && onAction != null) ...[
                 const SizedBox(height: 18),
-                OutlinedButton(
-                  onPressed: onAction,
-                  child: Text(actionLabel!),
-                ),
+                OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
               ],
             ],
           ),
@@ -329,8 +343,10 @@ class ResponsiveGrid extends StatelessWidget {
     final safeColumns = math.max(1, columns);
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i += safeColumns) {
-      final slice =
-          children.sublist(i, math.min(i + safeColumns, children.length));
+      final slice = children.sublist(
+        i,
+        math.min(i + safeColumns, children.length),
+      );
       final cells = <Widget>[];
       for (var j = 0; j < safeColumns; j++) {
         if (j > 0) cells.add(SizedBox(width: gap));
@@ -400,13 +416,7 @@ class SectionHeading extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: AppText.mono(
-            size: 11,
-            color: AppColors.cyan,
-          ),
-        ),
+        Text(label, style: AppText.mono(size: 11, color: AppColors.cyan)),
         const SizedBox(height: 12),
         Text.rich(
           TextSpan(
@@ -520,16 +530,27 @@ class Brand extends StatelessWidget {
   const Brand({
     super.key,
     required this.onTap,
+    this.name = '',
     this.size = 21,
     this.markSize = 34,
   });
 
   final VoidCallback onTap;
+  final String name;
   final double size;
   final double markSize;
 
   @override
   Widget build(BuildContext context) {
+    final displayName = name.trim();
+    final nameParts = displayName
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .toList();
+    final initials = nameParts
+        .take(2)
+        .map((part) => part.substring(0, 1).toUpperCase())
+        .join();
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
@@ -548,7 +569,7 @@ class Brand extends StatelessWidget {
                 border: Border.all(color: AppColors.cyan.o(.45)),
               ),
               child: Text(
-                'IY',
+                initials.isEmpty ? '?' : initials,
                 style: AppText.display(
                   size: 12,
                   weight: FontWeight.w700,
@@ -558,9 +579,9 @@ class Brand extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Text.rich(
-              const TextSpan(
-                text: 'ikram',
-                children: [
+              TextSpan(
+                text: nameParts.isEmpty ? 'Portfolio' : nameParts.first,
+                children: const [
                   TextSpan(
                     text: '.',
                     style: TextStyle(color: AppColors.cyan),

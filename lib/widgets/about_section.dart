@@ -6,9 +6,7 @@ import '../theme/app_theme.dart';
 import 'common.dart';
 
 class AboutSection extends StatelessWidget {
-  const AboutSection({super.key, required this.onNav});
-
-  final void Function(int index) onNav;
+  const AboutSection({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +17,16 @@ class AboutSection extends StatelessWidget {
         final about = store.portfolioData.about;
         final certCount = store.portfolioData.certificates.length;
         final projectCount = store.portfolioData.projects.length;
+        final training = store.portfolioData.training;
+        final skills = store.portfolioData.skills;
+        final education = training.isEmpty
+            ? ''
+            : training.first.institution.trim();
+        final primaryStack = skills
+            .take(2)
+            .map((skill) => skill.name.trim())
+            .where((name) => name.isNotEmpty)
+            .join(' & ');
 
         final leftColumn = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -29,44 +37,42 @@ class AboutSection extends StatelessWidget {
               accent: 'my journey.',
             ),
             const SizedBox(height: 24),
-            Text(
-              about.summary,
-              style: AppText.body(size: 14, color: AppColors.muted, height: 1.7),
-            ),
-            const SizedBox(height: 28),
+            if (about.summary.trim().isNotEmpty) ...[
+              Text(
+                about.summary,
+                style: AppText.body(
+                  size: 14,
+                  color: AppColors.muted,
+                  height: 1.7,
+                ),
+              ),
+              const SizedBox(height: 28),
+            ],
             ResponsiveGrid(
               columns: R.isSmall(context) ? 1 : 2,
               gap: 14,
               children: [
-                const _StatCard(
-                  label: 'BS Computer Science',
-                  value: 'University of Turbat',
+                _StatCard(
+                  label: 'Education',
+                  value: education.isEmpty ? 'Not listed' : education,
                   icon: Icons.school_outlined,
                 ),
-                const _StatCard(
-                  label: 'Flutter & Dart',
-                  value: 'Mobile Development',
+                _StatCard(
+                  label: 'Primary Stack',
+                  value: primaryStack.isEmpty ? 'Not listed' : primaryStack,
                   icon: Icons.smartphone_outlined,
                 ),
                 _StatCard(
-                  label: '$projectCount Featured Projects',
-                  value: 'Web · Mobile · AI',
+                  label: 'Featured Projects',
+                  value: '$projectCount Featured Projects',
                   icon: Icons.folder_open_outlined,
                 ),
                 _StatCard(
-                  label: '$certCount+ Certificates',
-                  value: 'IBM · Google · Coursera',
+                  label: 'Certificates',
+                  value: '$certCount Certificates',
                   icon: Icons.verified_outlined,
                 ),
               ],
-            ),
-            const SizedBox(height: 28),
-            HoverLink(
-              label: "Let's connect",
-              size: 13,
-              color: AppColors.cyan,
-              hoverColor: AppColors.text,
-              onTap: () => onNav(6),
             ),
           ],
         );
@@ -171,18 +177,18 @@ class _StatCard extends StatelessWidget {
                 Text(
                   value,
                   style: AppText.body(
-                    size: 13,
-                    weight: FontWeight.w600,
+                    size: 14,
+                    weight: FontWeight.w700,
                     color: AppColors.text,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   label,
-                  style: AppText.body(size: 11.5, color: AppColors.muted),
-                  maxLines: 2,
+                  style: AppText.body(size: 11, color: AppColors.muted),
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],

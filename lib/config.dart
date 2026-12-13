@@ -25,9 +25,7 @@ String get kApiBaseUrl {
 
   // Codespaces commonly uses:
   // https://CODESPACE_NAME-8080.app.github.dev
-  final forwardedSuffix = RegExp(
-    r'^(.+)-(\d+)\.(.+)$',
-  ).firstMatch(host);
+  final forwardedSuffix = RegExp(r'^(.+)-(\d+)\.(.+)$').firstMatch(host);
   if (forwardedSuffix != null) {
     final baseName = forwardedSuffix.group(1)!;
     final forwardingDomain = forwardedSuffix.group(3)!;
@@ -42,5 +40,5 @@ String get kApiBaseUrl {
     return '${uri.scheme}://$backendHost';
   }
 
-  return 'http://127.0.0.1:8000';
+  return '${uri.scheme}://${uri.authority}';
 }

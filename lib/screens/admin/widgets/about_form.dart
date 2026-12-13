@@ -87,7 +87,7 @@ class _AboutFormState extends State<AboutForm> {
                 controller: _nameController,
                 decoration: const InputDecoration(
                   labelText: 'Full Name',
-                  hintText: 'Ikram Yasin',
+                  hintText: 'Your full name',
                 ),
                 onChanged: (_) => _emit(),
               ),
@@ -96,7 +96,7 @@ class _AboutFormState extends State<AboutForm> {
                 controller: _professionController,
                 decoration: const InputDecoration(
                   labelText: 'Role / Headline',
-                  hintText: 'Flutter & Python Developer',
+                  hintText: 'Your professional role',
                 ),
                 onChanged: (_) => _emit(),
               ),

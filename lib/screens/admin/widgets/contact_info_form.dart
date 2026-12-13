@@ -23,6 +23,7 @@ class _ContactInfoFormState extends State<ContactInfoForm> {
   late final TextEditingController _linkedinCtrl;
   late final TextEditingController _phoneCtrl;
   late final TextEditingController _locationCtrl;
+  late final TextEditingController _availabilityCtrl;
   late final TextEditingController _cvCtrl;
 
   @override
@@ -34,6 +35,8 @@ class _ContactInfoFormState extends State<ContactInfoForm> {
     _phoneCtrl = TextEditingController(text: widget.contactInfo.phone ?? '');
     _locationCtrl =
         TextEditingController(text: widget.contactInfo.location ?? '');
+    _availabilityCtrl =
+        TextEditingController(text: widget.contactInfo.availability ?? '');
     _cvCtrl = TextEditingController(text: widget.contactInfo.cvUrl ?? '');
   }
 
@@ -45,6 +48,7 @@ class _ContactInfoFormState extends State<ContactInfoForm> {
     _sync(_linkedinCtrl, widget.contactInfo.linkedinUrl);
     _sync(_phoneCtrl, widget.contactInfo.phone ?? '');
     _sync(_locationCtrl, widget.contactInfo.location ?? '');
+    _sync(_availabilityCtrl, widget.contactInfo.availability ?? '');
     _sync(_cvCtrl, widget.contactInfo.cvUrl ?? '');
   }
 
@@ -59,6 +63,7 @@ class _ContactInfoFormState extends State<ContactInfoForm> {
     _linkedinCtrl.dispose();
     _phoneCtrl.dispose();
     _locationCtrl.dispose();
+    _availabilityCtrl.dispose();
     _cvCtrl.dispose();
     super.dispose();
   }
@@ -66,6 +71,7 @@ class _ContactInfoFormState extends State<ContactInfoForm> {
   void _emit() {
     final phone = _phoneCtrl.text.trim();
     final location = _locationCtrl.text.trim();
+    final availability = _availabilityCtrl.text.trim();
     final cv = _cvCtrl.text.trim();
     widget.onChanged(
       ContactInfo(
@@ -74,6 +80,7 @@ class _ContactInfoFormState extends State<ContactInfoForm> {
         linkedinUrl: _linkedinCtrl.text.trim(),
         phone: phone.isEmpty ? null : phone,
         location: location.isEmpty ? null : location,
+        availability: availability.isEmpty ? null : availability,
         cvUrl: cv.isEmpty ? null : cv,
       ),
     );
@@ -145,8 +152,18 @@ class _ContactInfoFormState extends State<ContactInfoForm> {
                 controller: _locationCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Location (optional)',
-                  hintText: 'Turbat, Balochistan, Pakistan',
+                  hintText: 'City, region, country',
                   prefixIcon: Icon(Icons.location_on_outlined, size: 18),
+                ),
+                onChanged: (_) => _emit(),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _availabilityCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Availability (optional)',
+                  hintText: 'Current availability',
+                  prefixIcon: Icon(Icons.work_outline, size: 18),
                 ),
                 onChanged: (_) => _emit(),
               ),

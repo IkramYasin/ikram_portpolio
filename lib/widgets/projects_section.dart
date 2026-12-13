@@ -7,9 +7,7 @@ import 'package:ikram_portpolio/theme/app_theme.dart';
 import 'package:ikram_portpolio/widgets/common.dart';
 
 class ProjectsSection extends StatefulWidget {
-  const ProjectsSection({super.key, required this.onNav});
-
-  final void Function(int index) onNav;
+  const ProjectsSection({super.key});
 
   @override
   State<ProjectsSection> createState() => _ProjectsSectionState();
@@ -17,6 +15,7 @@ class ProjectsSection extends StatefulWidget {
 
 class _ProjectsSectionState extends State<ProjectsSection> {
   String _selectedFilter = 'All';
+  static const _filters = ['All', 'Web', 'Mobile', 'AI / Security'];
 
   @override
   Widget build(BuildContext context) {
@@ -25,22 +24,22 @@ class _ProjectsSectionState extends State<ProjectsSection> {
       builder: (context, store, child) {
         final allProjects = store.portfolioData.projects;
 
-        final dynamicTags = <String>{
-          'All',
-          for (final p in allProjects)
-            for (final tag in p.tags)
-              if (tag.trim().isNotEmpty) tag.trim(),
-        };
-        final filters = dynamicTags.toList();
-        if (!filters.contains(_selectedFilter)) {
-          _selectedFilter = 'All';
-        }
-
         final projects = allProjects.where((p) {
           if (_selectedFilter == 'All') return true;
-          return p.tags.any(
-            (t) => t.trim().toLowerCase() == _selectedFilter.toLowerCase(),
-          );
+          final searchable =
+              '${p.name} ${p.description} ${p.tags.join(' ')}'.toLowerCase();
+          return switch (_selectedFilter) {
+            'Web' => searchable.contains('web') ||
+                searchable.contains('html') ||
+                searchable.contains('javascript'),
+            'Mobile' => searchable.contains('mobile') ||
+                searchable.contains('flutter') ||
+                searchable.contains('android'),
+            'AI / Security' => searchable.contains('ai') ||
+                searchable.contains('security') ||
+                searchable.contains('threat'),
+            _ => true,
+          };
         }).toList();
 
         final count = Text(
@@ -79,7 +78,7 @@ class _ProjectsSectionState extends State<ProjectsSection> {
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  for (final filter in filters)
+                  for (final filter in _filters)
                     _FilterChip(
                       label: filter,
                       isSelected: _selectedFilter == filter,
@@ -146,27 +145,27 @@ class _FilterChipState extends State<_FilterChip> {
       onEnter: (_) => setState(() => _isHovered = true),
       onExit: (_) => setState(() => _isHovered = false),
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: widget.isSelected ? AppColors.cyan.o(.1) : AppColors.surface,
-            border: Border.all(
-              color: isHighlighted ? AppColors.cyan : AppColors.line,
-            ),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Text(
-            widget.label,
-            style: AppText.body(
-              size: 12,
-              color: isHighlighted ? AppColors.cyan : AppColors.muted,
-              weight: FontWeight.w600,
-            ),
-          ),
+      child: ChoiceChip(
+        label: Text(widget.label),
+        selected: widget.isSelected,
+        onSelected: (_) => widget.onTap(),
+        showCheckmark: false,
+        selectedColor: AppColors.cyan.o(.1),
+        backgroundColor: AppColors.surface,
+        side: BorderSide(
+          color: isHighlighted ? AppColors.cyan : AppColors.line,
         ),
+        labelStyle: AppText.body(
+          size: 12,
+          color: isHighlighted ? AppColors.cyan : AppColors.muted,
+          weight: FontWeight.w600,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
       ),
     );
   }
@@ -182,18 +181,23 @@ class _ProjectCard extends StatelessWidget {
   });
 
   IconData _iconForProject() {
-    final joined =
-        '${project.tags.join(' ')} ${project.name}'.toLowerCase();
-    if (joined.contains('security') || joined.contains('ai')) {
-      return Icons.shield_outlined;
+    final name = project.name.toLowerCase();
+    if (name.contains('car') || name.contains('makran')) {
+      return Icons.directions_car_outlined;
     }
-    if (joined.contains('mobile') || joined.contains('flutter')) {
-      return Icons.smartphone_outlined;
+    if (name.contains('sehat') || name.contains('health')) {
+      return Icons.health_and_safety_outlined;
     }
-    if (joined.contains('web')) {
-      return Icons.public;
+    if (name.contains('threat') || name.contains('security')) {
+      return Icons.security;
     }
-    return Icons.terminal_outlined;
+    if (name.contains('chat') || name.contains('ai')) {
+      return Icons.auto_awesome_outlined;
+    }
+    if (name.contains('portfolio') || name.contains('web')) {
+      return Icons.language;
+    }
+    return Icons.code;
   }
 
   @override
@@ -221,11 +225,7 @@ class _ProjectCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(color: AppColors.cyan.o(.25)),
                   ),
-                  child: Icon(
-                    _iconForProject(),
-                    size: 20,
-                    color: AppColors.cyan,
-                  ),
+                  child: Icon(_iconForProject(), size: 20, color: AppColors.cyan),
                 ),
                 Text(
                   'PRJ-${(index + 1).toString().padLeft(2, '0')}',
@@ -246,45 +246,30 @@ class _ProjectCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    project.description,
+                    cleanProjectDescription(project),
                     style: AppText.body(
                       size: 13,
                       color: AppColors.muted,
                       height: 1.55,
                     ),
-                    maxLines: 4,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  if (project.tags.isNotEmpty) ...[
-                    const SizedBox(height: 14),
+                  const Spacer(),
+                  if (projectTechnologyTags(project).isNotEmpty) ...[
                     Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
-                        for (final tag in project.tags) TagChip(tag),
+                        for (final tag in projectTechnologyTags(project))
+                          TagChip(tag),
                       ],
                     ),
+                    const SizedBox(height: 16),
                   ],
-                  const Spacer(),
                   const SizedBox(height: 18),
                   if (hasLink)
                     _ActionButton(
-                      label: isGithub ? 'View on GitHub' : 'Open Project',
+                      label: isGithub ? 'GitHub ↗' : 'Live Demo ↗',
                       onTap: () => openUrl(project.url),
-                    )
-                  else
-                    Row(
-                      children: [
-                        const StatusDot(size: 6, color: AppColors.cyan),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Concept / In Development',
-                          style: AppText.body(
-                            size: 11.5,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ],
                     ),
                 ],
               ),
@@ -329,12 +314,6 @@ class _ActionButton extends StatelessWidget {
                   weight: FontWeight.w600,
                   color: AppColors.cyan,
                 ),
-              ),
-              const SizedBox(width: 6),
-              const Icon(
-                Icons.north_east,
-                size: 13,
-                color: AppColors.cyan,
               ),
             ],
           ),

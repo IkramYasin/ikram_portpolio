@@ -21,11 +21,13 @@ class _ProjectDialogState extends State<ProjectDialog> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.project?.name ?? '');
-    _descriptionController =
-        TextEditingController(text: widget.project?.description ?? '');
+    _descriptionController = TextEditingController(
+      text: widget.project?.description ?? '',
+    );
     _urlController = TextEditingController(text: widget.project?.url ?? '');
-    _tagsController =
-        TextEditingController(text: widget.project?.tags.join(', ') ?? '');
+    _tagsController = TextEditingController(
+      text: widget.project?.tags.join(', ') ?? '',
+    );
   }
 
   @override
@@ -53,10 +55,11 @@ class _ProjectDialogState extends State<ProjectDialog> {
                   controller: _nameController,
                   decoration: const InputDecoration(
                     labelText: 'Project Name',
-                    hintText: 'e.g. ThreatLens',
+                    hintText: 'Project name',
                   ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                  validator: (v) => (v == null || v.trim().isEmpty)
+                      ? 'Name is required'
+                      : null,
                 ),
                 const SizedBox(height: 14),
                 TextFormField(
@@ -92,8 +95,8 @@ class _ProjectDialogState extends State<ProjectDialog> {
                 TextFormField(
                   controller: _tagsController,
                   decoration: const InputDecoration(
-                    labelText: 'Category Tags (comma-separated)',
-                    hintText: 'Mobile, Web, AI & Security',
+                    labelText: 'Technologies / Tags (comma-separated)',
+                    hintText: 'Technology names, separated by commas',
                   ),
                 ),
               ],

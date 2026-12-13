@@ -19,19 +19,26 @@ class SiteFooter extends StatelessWidget {
       color: AppColors.muted,
     );
 
-    final brand = Brand(onTap: onHome, size: 17, markSize: 29);
-    final tagline = Text(
-      'Designed & built with curiosity by Ikram Yasin.',
-      style: textStyle,
-    );
-    final copyright = Text(
-      '© ${DateTime.now().year} Ikram Yasin',
-      style: textStyle,
-    );
-
     return Consumer<PortfolioStore>(
       builder: (context, store, child) {
         final contactInfo = store.portfolioData.contactInfo;
+        final ownerName = store.portfolioData.about.name.trim();
+        final brand = Brand(
+          name: ownerName,
+          onTap: onHome,
+          size: 17,
+          markSize: 29,
+        );
+        final tagline = Text(
+          'Designed & built with curiosity.',
+          style: textStyle,
+        );
+        final copyright = Text(
+          '© ${DateTime.now().year}${ownerName.isEmpty ? '' : ' $ownerName'}',
+          style: textStyle,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        );
 
         final socialLinks = <Widget>[
           if (contactInfo.githubUrl.trim().isNotEmpty)
@@ -52,11 +59,6 @@ class SiteFooter extends StatelessWidget {
               label: 'Email',
               onTap: () => openUrl('mailto:${contactInfo.email.trim()}'),
             ),
-          _SocialLink(
-            icon: Icons.admin_panel_settings_outlined,
-            label: 'Admin',
-            onTap: () => Navigator.of(context).pushNamed('/admin'),
-          ),
         ];
 
         return SectionWrap(
@@ -70,17 +72,21 @@ class SiteFooter extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [brand, copyright],
+                        children: [
+                          Expanded(child: brand),
+                          const SizedBox(width: 12),
+                          Flexible(
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: copyright,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 16),
                       tagline,
                       const SizedBox(height: 18),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 10,
-                        children: socialLinks,
-                      ),
+                      Wrap(spacing: 12, runSpacing: 10, children: socialLinks),
                     ],
                   )
                 : Row(

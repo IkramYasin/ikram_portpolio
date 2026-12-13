@@ -21,8 +21,7 @@ class ContactSection extends StatelessWidget {
           label: '06 / CONTACT',
           title: "Have an idea? Let's",
           accent: 'build it.',
-          subtitle:
-              "I'm interested in learning opportunities, collaboration, and meaningful projects. Send a message directly to my portfolio inbox.",
+          subtitle: 'Use the contact form or reach out through the direct channels below.',
         );
 
         return SectionBlock(
@@ -64,7 +63,8 @@ class _ContactForm extends StatelessWidget {
   Widget build(BuildContext context) {
     final mobile = R.isMobile(context);
     return Panel(
-      padding: EdgeInsets.all(mobile ? 22 : 28),
+      padding: EdgeInsets.all(mobile ? 18 : 22),
+      // Tighter spacing keeps the submit action visible at common desktop heights.
       child: const _ContactFormBody(),
     );
   }
@@ -134,7 +134,8 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _submitError = 'Unable to send your message right now. Please try again.';
+        _submitError =
+            'Unable to send your message right now. Please try again.';
       });
     } finally {
       if (mounted) {
@@ -155,7 +156,7 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
               message: _submitError!,
               onDismiss: () => setState(() => _submitError = null),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
           if (_sentSuccess) ...[
             Container(
@@ -175,7 +176,7 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Message delivered! Ikram will review it in his inbox.',
+                      'Your message has been sent successfully.',
                       style: AppText.body(
                         size: 13,
                         color: const Color(0xFFBBF7D0),
@@ -185,7 +186,7 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
           TextFormField(
             controller: _nameController,
@@ -201,7 +202,7 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
               return null;
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           TextFormField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
@@ -218,7 +219,7 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
               return null;
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           TextFormField(
             controller: _subjectController,
             textInputAction: TextInputAction.next,
@@ -234,7 +235,7 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
               labelText: 'Message',
               hintText: 'Tell me about your project or opportunity...',
             ),
-            maxLines: 5,
+            maxLines: 4,
             validator: (value) {
               if (value == null || value.trim().length < 5) {
                 return 'Please enter at least 5 characters';
@@ -242,7 +243,7 @@ class _ContactFormBodyState extends State<_ContactFormBody> {
               return null;
             },
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             height: 46,
@@ -277,6 +278,8 @@ class _ContactInfo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final location = (contactInfo.location ?? '').trim();
+    final availability = (contactInfo.availability ?? '').trim();
     final links = <Widget>[
       if (contactInfo.email.trim().isNotEmpty)
         _ContactLink(
@@ -285,14 +288,11 @@ class _ContactInfo extends StatelessWidget {
           value: contactInfo.email,
           onTap: () => openUrl('mailto:${contactInfo.email.trim()}'),
         ),
-      if (contactInfo.linkedinUrl.trim().isNotEmpty)
+      if ((contactInfo.phone ?? '').trim().isNotEmpty)
         _ContactLink(
-          icon: Icons.link,
-          label: 'LINKEDIN',
-          value: contactInfo.linkedinUrl
-              .replaceFirst('https://', '')
-              .replaceFirst('http://', ''),
-          onTap: () => openUrl(contactInfo.linkedinUrl),
+          icon: Icons.phone_outlined,
+          label: 'PHONE',
+          value: contactInfo.phone!.trim(),
         ),
       if (contactInfo.githubUrl.trim().isNotEmpty)
         _ContactLink(
@@ -303,17 +303,27 @@ class _ContactInfo extends StatelessWidget {
               .replaceFirst('http://', ''),
           onTap: () => openUrl(contactInfo.githubUrl),
         ),
-      if ((contactInfo.phone ?? '').trim().isNotEmpty)
+      if (contactInfo.linkedinUrl.trim().isNotEmpty)
         _ContactLink(
-          icon: Icons.phone_outlined,
-          label: 'PHONE',
-          value: contactInfo.phone!.trim(),
+          icon: Icons.link,
+          label: 'LINKEDIN',
+          value: contactInfo.linkedinUrl
+              .replaceFirst('https://', '')
+              .replaceFirst('http://', ''),
+          onTap: () => openUrl(contactInfo.linkedinUrl),
         ),
-      if ((contactInfo.location ?? '').trim().isNotEmpty)
+      if (location.isNotEmpty || availability.isNotEmpty)
         _ContactLink(
           icon: Icons.location_on_outlined,
-          label: 'LOCATION',
-          value: contactInfo.location!.trim(),
+          label: location.isNotEmpty && availability.isNotEmpty
+              ? 'LOCATION / AVAILABILITY'
+              : location.isNotEmpty
+              ? 'LOCATION'
+              : 'AVAILABILITY',
+          value: [
+            location,
+            availability,
+          ].where((value) => value.isNotEmpty).join(' · '),
         ),
     ];
 
@@ -382,6 +392,7 @@ class _ContactLink extends StatelessWidget {
                 Text(
                   value,
                   style: AppText.body(size: 13, color: AppColors.text),
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ],

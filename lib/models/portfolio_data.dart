@@ -318,6 +318,7 @@ class ContactInfo {
   String linkedinUrl;
   String? phone;
   String? location;
+  String? availability;
   String? cvUrl;
 
   ContactInfo({
@@ -326,6 +327,7 @@ class ContactInfo {
     required this.linkedinUrl,
     this.phone,
     this.location,
+    this.availability,
     this.cvUrl,
   });
 
@@ -335,9 +337,11 @@ class ContactInfo {
     String? linkedinUrl,
     String? phone,
     String? location,
+    String? availability,
     String? cvUrl,
     bool clearPhone = false,
     bool clearLocation = false,
+    bool clearAvailability = false,
     bool clearCvUrl = false,
   }) {
     return ContactInfo(
@@ -346,6 +350,9 @@ class ContactInfo {
       linkedinUrl: linkedinUrl ?? this.linkedinUrl,
       phone: clearPhone ? null : (phone ?? this.phone),
       location: clearLocation ? null : (location ?? this.location),
+      availability: clearAvailability
+          ? null
+          : (availability ?? this.availability),
       cvUrl: clearCvUrl ? null : (cvUrl ?? this.cvUrl),
     );
   }
@@ -357,6 +364,7 @@ class ContactInfo {
       linkedinUrl: _asString(json['linkedinUrl']),
       phone: _asNullableString(json['phone']),
       location: _asNullableString(json['location']),
+      availability: _asNullableString(json['availability']),
       cvUrl: _asNullableString(json['cvUrl']),
     );
   }
@@ -368,6 +376,7 @@ class ContactInfo {
       'linkedinUrl': linkedinUrl,
       'phone': phone,
       'location': location,
+      'availability': availability,
       'cvUrl': cvUrl,
     };
   }

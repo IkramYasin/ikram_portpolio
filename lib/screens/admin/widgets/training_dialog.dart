@@ -20,8 +20,9 @@ class _TrainingDialogState extends State<TrainingDialog> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.training?.name ?? '');
-    _institutionController =
-        TextEditingController(text: widget.training?.institution ?? '');
+    _institutionController = TextEditingController(
+      text: widget.training?.institution ?? '',
+    );
     _yearController = TextEditingController(text: widget.training?.year ?? '');
   }
 
@@ -36,7 +37,9 @@ class _TrainingDialogState extends State<TrainingDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.training == null ? 'Add Education / Training' : 'Edit Entry'),
+      title: Text(
+        widget.training == null ? 'Add Education / Training' : 'Edit Entry',
+      ),
       content: SizedBox(
         width: 440,
         child: Form(
@@ -48,7 +51,7 @@ class _TrainingDialogState extends State<TrainingDialog> {
                 controller: _nameController,
                 decoration: const InputDecoration(
                   labelText: 'Program or Course Name',
-                  hintText: 'e.g. BS Computer Science',
+                  hintText: 'Program or course name',
                 ),
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'Name is required' : null,
@@ -58,7 +61,7 @@ class _TrainingDialogState extends State<TrainingDialog> {
                 controller: _institutionController,
                 decoration: const InputDecoration(
                   labelText: 'Institution',
-                  hintText: 'e.g. University of Turbat',
+                  hintText: 'Institution or organization',
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty)
                     ? 'Institution is required'

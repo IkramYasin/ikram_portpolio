@@ -2,7 +2,9 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../services/portfolio_store.dart';
 import '../theme/app_theme.dart';
 import 'common.dart';
 
@@ -15,6 +17,15 @@ const List<String> kNavLabels = [
   'Experience',
   'Certificates',
   'Contact',
+];
+const List<String> kNavRoutes = [
+  '/',
+  '/about',
+  '/skills',
+  '/projects',
+  '/experience',
+  '/certificates',
+  '/contact',
 ];
 
 class SiteHeader extends StatelessWidget {
@@ -53,7 +64,12 @@ class SiteHeader extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Brand(onTap: () => onNav(0)),
+                    Consumer<PortfolioStore>(
+                      builder: (context, store, _) => Brand(
+                        name: store.portfolioData.about.name,
+                        onTap: () => onNav(0),
+                      ),
+                    ),
                     if (mobile)
                       IconButton(
                         tooltip: 'Toggle navigation',
@@ -70,11 +86,11 @@ class SiteHeader extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             for (var i = 0; i < kNavLabels.length; i++) ...[
-                              if (i > 0) SizedBox(width: tablet ? 12 : 26),
+                              if (i > 0) const SizedBox(width: 12),
                               NavLink(
                                 label: kNavLabels[i],
                                 active: current == i,
-                                size: tablet ? 12 : 13,
+                                size: 12,
                                 onTap: () => onNav(i),
                               ),
                             ],

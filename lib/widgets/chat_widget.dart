@@ -17,8 +17,8 @@ class _Msg {
 }
 
 const List<String> _suggestions = [
-  'What projects has Ikram built?',
-  'What are his technical skills?',
+  'What projects are featured?',
+  'Which technical skills are listed?',
 ];
 
 /// Floating "Ikram AI" launcher + chat window.
@@ -39,7 +39,7 @@ class _ChatOverlayState extends State<ChatOverlay> {
   final List<_Msg> _messages = [
     const _Msg(
       _Role.bot,
-      "Hi! I'm Ikram AI. Ask me about his skills, projects, education, or interests.",
+      'Hi! Ask me about the projects, skills, education, or interests listed in this portfolio.',
     ),
   ];
   bool _open = false;

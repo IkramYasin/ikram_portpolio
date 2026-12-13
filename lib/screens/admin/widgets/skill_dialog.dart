@@ -45,7 +45,7 @@ class _SkillDialogState extends State<SkillDialog> {
                 controller: _nameController,
                 decoration: const InputDecoration(
                   labelText: 'Skill Name',
-                  hintText: 'e.g. Flutter, Python, FastAPI',
+                  hintText: 'Skill name',
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
